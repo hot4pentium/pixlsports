@@ -98,7 +98,7 @@ import {
   type TrackerSaveStatus,
 } from './stat-tracker';
 import { GameReportView } from './stat-tracker-game-report';
-import { FootballAthleteStatSetup } from './football-athlete-stat-setup';
+import { AthleteStatSetup } from './athlete-stat-setup';
 import { GameOutcomePicker, TrackerCompletionDialog } from './tracker-completion-dialog';
 import { TrackerEndGameChoices } from './tracker-end-game-choices';
 import { SoccerPeriodChoice } from './tracker-period-controls';
@@ -372,6 +372,7 @@ export function StatTrackerUpcomingNotice({
 export function StatTrackerStartPanel({
   nextGame,
   label,
+  sport,
   athleteName,
   athleteAssignedStatIds,
   onAthleteAssignedStatIdsChange,
@@ -390,6 +391,7 @@ export function StatTrackerStartPanel({
 }: {
   nextGame?: ScheduledGame;
   label: string;
+  sport: Sport;
   athleteName?: string;
   athleteAssignedStatIds?: string[];
   onAthleteAssignedStatIdsChange?: (statIds: string[]) => void;
@@ -433,11 +435,11 @@ export function StatTrackerStartPanel({
         </label>
         {nextGame && <p className="mt-5 border-l-2 border-primary pl-3 text-xs font-medium text-muted-foreground">Prefilled from your next scheduled game. You can change it before starting.</p>}
         {onSoccerPeriodFormatChange && <SoccerPeriodChoice value={soccerPeriodFormat} onChange={onSoccerPeriodFormatChange} className="mt-5" />}
-        {label === 'Football' && athleteAssignedStatIds && onAthleteAssignedStatIdsChange && (
+        {athleteAssignedStatIds && onAthleteAssignedStatIdsChange && (
           <div className="mt-6 border-t border-border pt-5 text-foreground">
-            <FootballAthleteStatSetup
+            <AthleteStatSetup
               athleteName={athleteName ?? ''}
-              stats={getSportRule('football').stats.filter((item) => !item.liveHidden)}
+              stats={getSportRule(sport).stats.filter((item) => !item.liveHidden)}
               selectedStatIds={athleteAssignedStatIds}
               onChange={onAthleteAssignedStatIdsChange}
               testIdPrefix="tracker-setup"
@@ -1201,9 +1203,9 @@ export function LiveTrackerGame({
             const athleteAssignmentDescriptionId = `athlete-assignment-${item.id}`;
             const choicesAttribution = item.id === 'hit' ? baseballHitAttribution : baseballPitchAttribution;
             return (
-              <div key={item.id} data-testid={`live-stat-card-${item.id}`} data-athlete-assigned={athleteAssigned ? 'true' : 'false'} data-athlete-enabled={athleteStatEnabled ? 'true' : 'false'} className={`relative min-w-0 overflow-hidden border border-border bg-background p-3 transition-colors hover:border-primary hover:bg-primary/5 ${currentGame.sport === 'football' && athleteStatEnabled ? 'min-h-[104px]' : ''}`}>
+              <div key={item.id} data-testid={`live-stat-card-${item.id}`} data-athlete-assigned={athleteAssigned ? 'true' : 'false'} data-athlete-enabled={athleteStatEnabled ? 'true' : 'false'} className={`relative min-w-0 overflow-hidden border border-border bg-background p-3 transition-colors hover:border-primary hover:bg-primary/5 ${athleteStatEnabled ? 'min-h-[104px]' : ''}`}>
                 <div className="flex min-w-0 gap-2">
-                <button type="button" disabled={currentGame.status !== 'live'} data-testid={`live-stat-${item.id}`} onClick={() => recordStat(item, 'team')} aria-label={`Record ${item.label} for ${selectedStatTarget}`} aria-describedby={athleteAssigned ? athleteAssignmentDescriptionId : undefined} aria-expanded={currentGame.sport === 'baseball' && (item.id === 'hit' || item.id === 'pitch') ? Boolean(choicesAttribution) : undefined} className={`group block min-h-[84px] min-w-0 flex-1 overflow-hidden text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed ${currentGame.sport === 'football' && athleteStatEnabled ? 'pr-14' : ''}`}>
+                <button type="button" disabled={currentGame.status !== 'live'} data-testid={`live-stat-${item.id}`} onClick={() => recordStat(item, 'team')} aria-label={`Record ${item.label} for ${selectedStatTarget}`} aria-describedby={athleteAssigned ? athleteAssignmentDescriptionId : undefined} aria-expanded={currentGame.sport === 'baseball' && (item.id === 'hit' || item.id === 'pitch') ? Boolean(choicesAttribution) : undefined} className={`group block min-h-[84px] min-w-0 flex-1 overflow-hidden text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed ${athleteStatEnabled ? 'pr-14' : ''}`}>
                   <span data-testid={`stat-title-${item.id}`} className="block min-w-0 truncate text-xs font-bold uppercase tracking-wide text-muted-foreground group-hover:text-primary-ink sm:text-sm">{item.label}</span>
                   <span className="mt-2 block truncate font-display text-2xl uppercase">{item.shortLabel}</span>
                   <span data-testid={`stat-count-${item.id}`} className="mt-1 block truncate text-xs font-bold text-primary-ink">
@@ -1216,7 +1218,7 @@ export function LiveTrackerGame({
                       : `Team ${attributedCounts.team} · ${athleteTargetName} ${attributedCounts.athlete}${currentGame.sport === 'football' ? ` · Opp ${opponentStatCount}` : ''}`}
                   </span>
                 </button>
-                <div className={`flex shrink-0 flex-col gap-1 ${currentGame.sport === 'football' && athleteStatEnabled ? 'absolute right-2 top-2' : ''}`}>
+                <div className={`flex shrink-0 flex-col gap-1 ${athleteStatEnabled ? 'absolute right-2 top-2' : ''}`}>
                 <button
                   type="button"
                   onClick={() => {
@@ -1226,7 +1228,7 @@ export function LiveTrackerGame({
                   aria-label={`${favoriteStatIdSet.has(item.id) ? 'Remove' : 'Add'} ${item.label} ${favoriteStatIdSet.has(item.id) ? 'from' : 'to'} Favorites`}
                   aria-pressed={favoriteStatIdSet.has(item.id)}
                   data-testid={`toggle-stat-favorite-${item.id}`}
-                  className={`flex min-h-11 min-w-11 items-center justify-center border focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary ${currentGame.sport === 'football' && athleteStatEnabled ? 'order-last' : ''} ${favoriteStatIdSet.has(item.id) ? 'border-amber-300/60 bg-amber-300/10 text-amber-300' : 'border-border text-muted-foreground hover:border-primary hover:text-primary-ink'}`}
+                  className={`flex min-h-11 min-w-11 items-center justify-center border focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary ${athleteStatEnabled ? 'order-last' : ''} ${favoriteStatIdSet.has(item.id) ? 'border-amber-300/60 bg-amber-300/10 text-amber-300' : 'border-border text-muted-foreground hover:border-primary hover:text-primary-ink'}`}
                 >
                   <Star className={`h-4 w-4 ${favoriteStatIdSet.has(item.id) ? 'fill-current' : ''}`} aria-hidden="true" />
                 </button>
@@ -1238,7 +1240,7 @@ export function LiveTrackerGame({
                   aria-describedby={athleteAssigned ? athleteAssignmentDescriptionId : undefined}
                   aria-expanded={currentGame.sport === 'baseball' && (item.id === 'hit' || item.id === 'pitch') ? choicesAttribution === 'athlete' : undefined}
                   data-testid={`athlete-stat-target-${item.id}`}
-                  className={`flex min-h-11 min-w-11 items-center justify-center overflow-hidden rounded-full border-2 border-primary bg-primary/10 text-[10px] font-black uppercase text-primary-ink shadow-sm hover:bg-primary/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed ${currentGame.sport === 'football' ? 'order-first' : ''}`}
+                  className={`flex min-h-11 min-w-11 items-center justify-center overflow-hidden rounded-full border-2 border-primary bg-primary/10 text-[10px] font-black uppercase text-primary-ink shadow-sm hover:bg-primary/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed ${athleteStatEnabled ? 'order-first' : ''}`}
                 >
                   {athleteImageUrl && !athleteImageFailed
                     ? (
@@ -1546,7 +1548,10 @@ export function StatTrackerPage() {
   const [trackerConflict, setTrackerConflict] = useState<TrackerConflict | null>(null);
   const [selectedConflictResolution, setSelectedConflictResolution] = useState<'local' | 'cloud' | 'merge' | null>(null);
   const [showAllStats, setShowAllStats] = useState(false);
-  const [footballAthleteStatIds, setFootballAthleteStatIds] = useState<string[]>([]);
+  const [athleteAssignedStatIds, setAthleteAssignedStatIds] = useState<string[]>([]);
+  useEffect(() => {
+    if (!currentGame) setAthleteAssignedStatIds([]);
+  }, [sport, currentGame]);
   const [favoriteStatIds, setFavoriteStatIds] = useState<string[]>([]);
   const [selectedReportGameId, setSelectedReportGameId] = useState<string | null>(() => (
     typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('reportGame')
@@ -2007,7 +2012,7 @@ export function StatTrackerPage() {
   const displayStats = rule.stats.filter((item) => (
     !item.liveHidden
     && (showAllStats || item.featured || (
-      currentGame?.sport === 'football'
+      currentGame
       && Array.isArray(currentGame.athleteAssignedStatIds)
       && isAthleteStatAssigned(currentGame, item.id)
     ))
@@ -2111,9 +2116,9 @@ export function StatTrackerPage() {
       date, opponent, notes,
       sourceEventId: activeScheduledGame.current?.id,
       ...(sport === 'soccer' ? { soccerPeriodFormat } : {}),
-      ...(sport === 'football' ? { athleteAssignedStatIds: footballAthleteStatIds } : {}),
+      athleteAssignedStatIds,
     }));
-    if (sport === 'football') setFootballAthleteStatIds([]);
+    setAthleteAssignedStatIds([]);
     setSoccerPeriodFormat(null);
     setShowUpcomingNotice(false);
     updateOwnedScheduledGameStatus(activeScheduledGame.current, 'live');
@@ -2671,9 +2676,10 @@ export function StatTrackerPage() {
           <div className="space-y-5">
             <StatTrackerStartPanel
                   label={rule.label}
+                  sport={sport}
                   athleteName={profile.athleteName}
-                  athleteAssignedStatIds={sport === 'football' ? footballAthleteStatIds : undefined}
-                  onAthleteAssignedStatIdsChange={sport === 'football' ? setFootballAthleteStatIds : undefined}
+                  athleteAssignedStatIds={athleteAssignedStatIds}
+                  onAthleteAssignedStatIdsChange={setAthleteAssignedStatIds}
                   date={date}
                   opponent={opponent}
                   notes={notes}

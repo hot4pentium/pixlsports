@@ -314,7 +314,7 @@ test('corrects an older final game without changing its event history and round 
   assert.equal(seasonTotals([restored], 'football').score, 21);
 });
 
-test('football athlete stat choices survive normalization and enable only selected player taps', () => {
+test('athlete stat choices survive normalization across sports and enable only selected taps', () => {
   const configured = createGameSession('football', {
     opponent: 'Northside',
     athleteAssignedStatIds: ['touchdown', 'pass-reception', 'unknown-stat'],
@@ -330,6 +330,15 @@ test('football athlete stat choices survive normalization and enable only select
   assert.equal(isAthleteStatAssigned(restored, 'reception'), true);
   assert.equal(isAthleteStatAssigned(restored, 'tackle'), false);
   assert.equal(isAthleteStatAssigned(createGameSession('football', {}), 'tackle'), true, 'legacy games retain their existing athlete tap access');
+
+  const basketball = createGameSession('basketball', {
+    athleteAssignedStatIds: ['three-point', 'single', 'unknown-stat'],
+  });
+  const restoredBasketball = normalizeTrackerData({ version: 1, games: [basketball] }).games[0]!;
+  assert.deepEqual(restoredBasketball.athleteAssignedStatIds, ['three-point']);
+  assert.equal(isAthleteStatAssigned(restoredBasketball, 'three-point'), true);
+  assert.equal(isAthleteStatAssigned(restoredBasketball, 'rebound'), false);
+  assert.equal(isAthleteStatAssigned(createGameSession('basketball', {}), 'rebound'), true, 'legacy games in other sports retain existing controls');
 });
 
 test('final correction rejects nonfinal games, invalid stats, athlete overages, and incoherent scores', () => {

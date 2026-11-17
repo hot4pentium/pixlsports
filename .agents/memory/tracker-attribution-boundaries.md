@@ -56,13 +56,14 @@ have contributed scoreboard points.
 contributions for undo, and never backfill historical totals or migrate old
 outbox payloads just to enable the new rule.
 
-For new football games, choose athlete-assigned stats before tracking starts.
+For new games in any sport, choose athlete-assigned stats before tracking starts.
 Every stat remains available as a team tap; only selected stats get the athlete
-initial tap. A combined Pass/Rec selection covers both underlying stat events.
+initial tap. Selected non-featured stats must still be available in the quick
+tracker. A combined football Pass/Rec selection covers both underlying events.
 
-**Why:** The user asked to combine team and athlete football tracking without
-switching modes, while selecting which stats belong to the athlete.
+**Why:** The user asked to combine team and athlete tracking without switching
+modes, and extended that workflow from football to every sport.
 
-**How to apply:** Save the selected IDs with the active game, show athlete tap
-controls only for those selections, and keep legacy games without selections
-compatible with their existing controls.
+**How to apply:** Save selected stat IDs with each newly started game, show
+athlete tap controls only for those selections, and keep legacy games without
+selections compatible with their existing controls.

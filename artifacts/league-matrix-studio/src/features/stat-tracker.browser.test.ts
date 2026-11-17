@@ -304,7 +304,7 @@ function TrackerHarness() {
   const saveFeedbackMode = new URLSearchParams(window.location.search).get('saveFeedback') === '1';
   const reconnectRecoveryMode = new URLSearchParams(window.location.search).get('reconnectRecovery') === '1';
   const completionMode = new URLSearchParams(window.location.search).get('completion') === '1';
-  const footballMode = new URLSearchParams(window.location.search).get('sport') === 'football';
+  const trackerSport = new URLSearchParams(window.location.search).get('sport') || 'soccer';
   const persistenceMode = new URLSearchParams(window.location.search).get('persistence') === '1';
   const trackerHistoryStorageKey = 'stat-tracker-browser-history';
   const trackerActiveStorageKey = 'stat-tracker-browser-active-game';
@@ -322,7 +322,7 @@ function TrackerHarness() {
   const [leftGameOpen, setLeftGameOpen] = useState(false);
   const [liveGameExitDialogOpen, setLiveGameExitDialogOpen] = useState(false);
   const [endGamePromptRequest, setEndGamePromptRequest] = useState(0);
-  const favoriteSport = currentGame?.sport ?? (footballMode ? 'football' : 'soccer');
+  const favoriteSport = currentGame?.sport ?? trackerSport;
   const validFavoriteIds = getLiveTrackingStats(
     favoriteSport,
     getSportRule(favoriteSport).stats.filter((item) => !item.liveHidden),
@@ -362,7 +362,7 @@ function TrackerHarness() {
   const [date, setDate] = useState(scheduledGame.date);
   const [opponent, setOpponent] = useState(scheduledGame.opponent);
   const [notes, setNotes] = useState('');
-  const [footballAthleteStatIds, setFootballAthleteStatIds] = useState([]);
+  const [athleteAssignedStatIds, setAthleteAssignedStatIds] = useState([]);
   const [reviewed, setReviewed] = useState(false);
   const [captureNotice, setCaptureNotice] = useState('');
   const historyRef = useRef(null);
@@ -444,12 +444,10 @@ function TrackerHarness() {
     currentGame
       ? createElement(LiveTrackerGame, {
           currentGame,
-          // Deliberately stale setup rules: a resumed soccer game must still
-          // render and record soccer, not silently reject football stat IDs.
-          rule: getSportRule('football'),
+          rule: getSportRule(currentGame?.sport ?? trackerSport),
           athleteName: 'Maya',
           teamName: 'Falcons',
-          displayStats: getSportRule('football').stats.filter((item) => !item.liveHidden && item.featured),
+          displayStats: getSportRule(currentGame?.sport ?? trackerSport).stats.filter((item) => !item.liveHidden && item.featured),
           showAllStats: false,
           favoriteStatIds,
           onToggleFavorite: toggleFavorite,
@@ -476,10 +474,11 @@ function TrackerHarness() {
         })
       : createElement(StatTrackerStartPanel, {
           nextGame,
-          label: footballMode ? 'Football' : 'Basketball',
+          label: getSportRule(trackerSport).label,
+          sport: trackerSport,
           athleteName: 'Maya',
-          athleteAssignedStatIds: footballMode ? footballAthleteStatIds : undefined,
-          onAthleteAssignedStatIdsChange: footballMode ? setFootballAthleteStatIds : undefined,
+          athleteAssignedStatIds,
+          onAthleteAssignedStatIdsChange: setAthleteAssignedStatIds,
           date,
           opponent,
           notes,
@@ -488,12 +487,17 @@ function TrackerHarness() {
           onDateChange: setDate,
           onOpponentChange: setOpponent,
           onNotesChange: setNotes,
-          onStartGame: footballMode
-            ? () => {
-                 persistActiveGame(createGameSession('football', { date, opponent, notes, athleteAssignedStatIds: footballAthleteStatIds }));
-                setShowManualSetup(false);
-              }
-            : () => {},
+          onStartGame: () => {
+            persistActiveGame(createGameSession(trackerSport, {
+              date,
+              opponent,
+              notes,
+              ...(trackerSport === 'soccer' ? { soccerPeriodFormat: 'halves' } : {}),
+              athleteAssignedStatIds,
+            }));
+            setAthleteAssignedStatIds([]);
+            setShowManualSetup(false);
+          },
           onReviewPreviousGames: () => {
             setReviewed(true);
             historyRef.current?.focus();
@@ -1558,6 +1562,16 @@ async function runTrackerBrowserChecks(soccerOnly = false) {
       'a sportless Event Card must ask before creating its local game',
     );
     await connection.evaluate('document.querySelector("[data-testid=\\"button-inline-start-sport-volleyball\\"]")?.click()', page.sessionId);
+    await waitFor(connection, page.sessionId, 'document.querySelector("[data-testid=\\"inline-athlete-stat-setup\\"]") !== null', Boolean);
+    assert.equal(
+      await connection.evaluate<boolean>(
+        'localStorage.getItem("leaguematrix-stat-tracker-active-game:inline-sport-choice-user") === null && document.querySelector("[data-testid=\\"game-on-inline-scoreboard\\"]") === null',
+        page.sessionId,
+      ),
+      true,
+      'the sport-specific athlete choices must be made before the volleyball game becomes live',
+    );
+    await connection.evaluate('document.querySelector("[data-testid=\\"inline-inline-choice-game-assign-athlete-stat-kill\\"]")?.click(); document.querySelector("[data-testid=\\"inline-inline-choice-game-assign-athlete-stat-reception\\"]")?.click(); document.querySelector("[data-testid=\\"button-inline-confirm-athlete-setup-inline-choice-game\\"]")?.click()', page.sessionId);
     await waitFor(connection, page.sessionId, 'document.querySelector("[data-testid=\\"game-on-inline-scoreboard\\"]") !== null', Boolean);
     assert.equal(
       await connection.evaluate<string>(
@@ -1566,6 +1580,14 @@ async function runTrackerBrowserChecks(soccerOnly = false) {
       ),
       'volleyball',
       'the inline game must use the sport the supporter chose',
+    );
+    assert.equal(
+      await connection.evaluate<boolean>(
+        'JSON.parse(localStorage.getItem("leaguematrix-stat-tracker-active-game:inline-sport-choice-user") || "null")?.athleteAssignedStatIds?.join(",") === "kill,reception" && document.querySelector("[data-testid=\\"button-tap-stat-inline-choice-game-kill-athlete\\"]") !== null && document.querySelector("[data-testid=\\"card-inline-stat-reception\\"]") !== null && document.querySelector("[data-testid=\\"button-tap-stat-inline-choice-game-reception-athlete\\"]") !== null && document.querySelector("[data-testid=\\"button-tap-stat-inline-choice-game-ace-athlete\\"]") === null',
+        page.sessionId,
+      ),
+      true,
+      'selected volleyball stats should receive athlete taps, including selected stats normally outside the quick-tracker list',
     );
 
     await connection.evaluate(`(() => {
@@ -1583,7 +1605,7 @@ async function runTrackerBrowserChecks(soccerOnly = false) {
       'opening a scheduled Event Card must not create or mark its game live',
     );
     await connection.evaluate('document.querySelector("[data-testid=\\"button-inline-start-game\\"]")?.click()', page.sessionId);
-    await waitFor(connection, page.sessionId, 'document.querySelector("[data-testid=\\"inline-football-athlete-stat-setup\\"]") !== null', Boolean);
+    await waitFor(connection, page.sessionId, 'document.querySelector("[data-testid=\\"inline-athlete-stat-setup\\"]") !== null', Boolean);
     assert.equal(
       await connection.evaluate<boolean>(
         'localStorage.getItem("leaguematrix-stat-tracker-active-game:inline-football-user") === null && document.querySelector("[data-testid=\\"game-on-inline-scoreboard\\"]") === null',
@@ -1593,7 +1615,7 @@ async function runTrackerBrowserChecks(soccerOnly = false) {
       'football assignment setup must finish before the game becomes live',
     );
     await connection.evaluate('document.querySelector("[data-testid=\\"inline-inline-football-game-assign-athlete-stat-pass-reception\\"]")?.click(); document.querySelector("[data-testid=\\"inline-inline-football-game-assign-athlete-stat-touchdown\\"]")?.click()', page.sessionId);
-    await connection.evaluate('document.querySelector("[data-testid=\\"button-inline-confirm-football-setup-inline-football-game\\"]")?.click()', page.sessionId);
+    await connection.evaluate('document.querySelector("[data-testid=\\"button-inline-confirm-athlete-setup-inline-football-game\\"]")?.click()', page.sessionId);
     await waitFor(connection, page.sessionId, 'document.querySelector("[data-testid=\\"game-on-inline-scoreboard\\"]") !== null', Boolean);
     await waitFor(connection, page.sessionId, 'document.querySelector("[data-testid=\\"card-inline-stat-pass-reception\\"]") !== null', Boolean);
     assert.equal(
@@ -1687,6 +1709,35 @@ async function runTrackerBrowserChecks(soccerOnly = false) {
         statId, attribution, possessionSide: 'athlete',
       })), 'both inline buttons must record ordinary and paired stats on the side their labels promise');
     }
+
+    await connection.evaluate(`(() => {
+      localStorage.removeItem('stat-tracker-browser-active-game');
+      localStorage.removeItem('stat-tracker-browser-history');
+      window.location.href = '/stat-tracker-test.html?sport=basketball&persistence=1';
+    })()`, page.sessionId);
+    await waitFor(connection, page.sessionId, 'document.querySelector("[data-testid=\\"stat-tracker-upcoming-notice\\"]") !== null', Boolean);
+    await connection.evaluate('document.querySelector("[data-testid=\\"button-start-manual-game\\"]")?.click()', page.sessionId);
+    await waitFor(connection, page.sessionId, 'document.querySelector("[data-testid=\\"tracker-setup-assign-athlete-stat-three-point\\"]") !== null', Boolean);
+    await connection.evaluate('document.querySelector("[data-testid=\\"tracker-setup-assign-athlete-stat-three-point\\"]")?.click(); document.querySelector("[data-testid=\\"button-confirm-start-game\\"]")?.click()', page.sessionId);
+    await waitFor(connection, page.sessionId, 'document.querySelector("[data-testid=\\"athlete-stat-target-three-point\\"]") !== null', Boolean);
+    assert.equal(
+      await connection.evaluate<boolean>(
+        'JSON.parse(localStorage.getItem("stat-tracker-browser-active-game") || "null")?.athleteAssignedStatIds?.join(",") === "three-point" && document.querySelector("[data-testid=\\"live-stat-three-point\\"]") !== null && document.querySelector("[data-testid=\\"live-stat-rebound\\"]") !== null && document.querySelector("[data-testid=\\"athlete-stat-target-rebound\\"]") === null',
+        page.sessionId,
+      ),
+      true,
+      'basketball setup should save athlete choices while keeping the normal team button for all displayed stats',
+    );
+    await connection.evaluate('document.querySelector("[data-testid=\\"live-stat-three-point\\"]")?.click(); document.querySelector("[data-testid=\\"athlete-stat-target-three-point\\"]")?.click()', page.sessionId);
+    await waitFor(connection, page.sessionId, 'JSON.parse(localStorage.getItem("stat-tracker-browser-active-game") || "null")?.stats?.["three-point"] === 2', Boolean);
+    assert.deepEqual(
+      await connection.evaluate<{ statId: string; attribution: string }[]>(
+        'JSON.parse(localStorage.getItem("stat-tracker-browser-active-game") || "null")?.events?.map(({ statId, attribution }) => ({ statId, attribution }))',
+        page.sessionId,
+      ),
+      [{ statId: 'three-point', attribution: 'team' }, { statId: 'three-point', attribution: 'athlete' }],
+      'team and athlete taps should both be available for a selected basketball stat',
+    );
   } finally {
     if (page && connection) await connection.send('Target.closeTarget', { targetId: page.targetId }).catch(() => undefined);
     connection?.close();

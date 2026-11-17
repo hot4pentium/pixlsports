@@ -1,6 +1,6 @@
 import type { StatDefinition } from './stat-tracker';
 
-type FootballAthleteStatSetupProps = {
+type AthleteStatSetupProps = {
   athleteName: string;
   stats: StatDefinition[];
   selectedStatIds: string[];
@@ -8,13 +8,13 @@ type FootballAthleteStatSetupProps = {
   testIdPrefix: string;
 };
 
-export function FootballAthleteStatSetup({
+export function AthleteStatSetup({
   athleteName,
   stats,
   selectedStatIds,
   onChange,
   testIdPrefix,
-}: FootballAthleteStatSetupProps) {
+}: AthleteStatSetupProps) {
   const selected = new Set(selectedStatIds);
   const allSelected = stats.length > 0 && stats.every((item) => selected.has(item.id));
   const toggleStat = (statId: string) => {
@@ -24,7 +24,7 @@ export function FootballAthleteStatSetup({
   };
 
   return (
-    <section className="grid gap-3" data-testid={`${testIdPrefix}-football-athlete-stat-setup`}>
+    <section className="grid gap-3" data-testid={`${testIdPrefix}-athlete-stat-setup`}>
       <div>
         <h3 className="text-sm font-bold uppercase tracking-wider">
           Which stats should count for {athleteName || 'your athlete'}?

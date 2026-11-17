@@ -384,12 +384,12 @@ export function normalizeGameSession(game: GameSession): GameSession {
     ...rest
   } = game;
   const finalCorrection = normalizeFinalCorrection(game.finalCorrection, game.sport, game.stats);
-  const validFootballStatIds = new Set([
-    ...sportRules.football.stats.map(({ id }) => id),
-    'pass-reception',
+  const validAthleteStatIds = new Set([
+    ...sportRules[game.sport].stats.filter(({ liveHidden }) => !liveHidden).map(({ id }) => id),
+    ...(game.sport === 'football' ? ['pass-reception'] : []),
   ]);
-  const athleteAssignedStatIds = game.sport === 'football' && Array.isArray(game.athleteAssignedStatIds)
-    ? [...new Set(game.athleteAssignedStatIds.filter((id) => validFootballStatIds.has(id)))]
+  const athleteAssignedStatIds = Array.isArray(game.athleteAssignedStatIds)
+    ? [...new Set(game.athleteAssignedStatIds.filter((id) => validAthleteStatIds.has(id)))]
     : undefined;
   return {
     ...rest,
@@ -574,13 +574,15 @@ export function getSportRule(sport: Sport): SportRule {
 }
 
 export function isAthleteStatAssigned(game: Pick<GameSession, 'sport' | 'athleteAssignedStatIds'>, statId: string): boolean {
-  if (game.sport !== 'football' || !Array.isArray(game.athleteAssignedStatIds)) return true;
+  if (!Array.isArray(game.athleteAssignedStatIds)) return true;
   const assigned = new Set(game.athleteAssignedStatIds);
   if (assigned.has(statId)) return true;
-  if (statId === 'pass-reception') {
+  if (game.sport === 'football' && statId === 'pass-reception') {
     return assigned.has('pass-yard') && assigned.has('reception');
   }
-  return (statId === 'pass-yard' || statId === 'reception') && assigned.has('pass-reception');
+  return game.sport === 'football'
+    && (statId === 'pass-yard' || statId === 'reception')
+    && assigned.has('pass-reception');
 }
 
 /** Share live-card labels while keeping the full tracker able to use separate football stat IDs. */
@@ -639,7 +641,7 @@ export function createGameSession(
     id: `tracker-game-${now.getTime()}-${Math.random().toString(36).slice(2, 8)}`,
     ...(input.sourceEventId ? { sourceEventId: input.sourceEventId } : {}),
     sport,
-    ...(sport === 'football' && input.athleteAssignedStatIds
+    ...(input.athleteAssignedStatIds
       ? { athleteAssignedStatIds: [...input.athleteAssignedStatIds] }
       : {}),
     status: 'live',
