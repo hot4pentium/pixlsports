@@ -503,6 +503,7 @@ export const sportRules: Record<Sport, SportRule> = {
       stat('extra-point', 'Extra point', 'XP', 1),
       stat('two-point-conversion', 'Two-point conversion', '2 PT', 2),
       stat('pass-yard', 'Passing yards', 'PASS YDS', 0),
+      stat('incomplete', 'Incomplete', 'INCOMP', 0),
       stat('rush-yard', 'Rushing yards', 'RUSH YDS', 0),
       stat('interception', 'Interception', 'INT', 0),
       stat('tackle', 'Tackle', 'TACKLE', 0),

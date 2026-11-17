@@ -1620,7 +1620,7 @@ async function runTrackerBrowserChecks(soccerOnly = false) {
     await waitFor(connection, page.sessionId, 'document.querySelector("[data-testid=\\"card-inline-stat-pass-reception\\"]") !== null', Boolean);
     assert.equal(
       await connection.evaluate<boolean>(
-        'document.querySelector("[data-testid=\\"button-tap-stat-inline-football-game-pass-reception-athlete\\"]") !== null && document.querySelector("[data-testid=\\"button-tap-stat-inline-football-game-touchdown-athlete\\"]") !== null && document.querySelector("[data-testid=\\"button-tap-stat-inline-football-game-tackle-athlete\\"]") === null',
+        'document.querySelector("[data-testid=\\"button-tap-stat-inline-football-game-pass-reception-athlete\\"]") !== null && document.querySelector("[data-testid=\\"button-tap-stat-inline-football-game-touchdown-athlete\\"]") !== null && document.querySelector("[data-testid=\\"button-tap-stat-inline-football-game-tackle-athlete\\"]") === null && document.querySelector("[data-testid=\\"button-tap-stat-inline-football-game-incomplete-team\\"]") !== null && document.querySelector("[data-testid=\\"button-tap-stat-inline-football-game-incomplete-athlete\\"]") === null',
         page.sessionId,
       ),
       true,
@@ -1628,7 +1628,7 @@ async function runTrackerBrowserChecks(soccerOnly = false) {
     );
     assert.equal(
       await connection.evaluate<boolean>(
-        '(() => { const pass = document.querySelector("[data-testid=\\"card-inline-stat-pass-reception\\"]"); const rush = document.querySelector("[data-testid=\\"card-inline-stat-rush-yard\\"]"); const interception = document.querySelector("[data-testid=\\"card-inline-stat-interception\\"]"); return pass?.textContent.includes("PASS/REC") && !/yds/i.test(pass?.textContent || "") && rush?.textContent.includes("RUSH") && !/yds/i.test(rush?.textContent || "") && interception?.textContent.includes("INT") && !document.querySelector("[data-testid=\\"card-inline-stat-pass-yard\\"]") && !document.querySelector("[data-testid=\\"card-inline-stat-reception\\"]"); })()',
+        '(() => { const pass = document.querySelector("[data-testid=\\"card-inline-stat-pass-reception\\"]"); const rush = document.querySelector("[data-testid=\\"card-inline-stat-rush-yard\\"]"); const interception = document.querySelector("[data-testid=\\"card-inline-stat-interception\\"]"); const incomplete = document.querySelector("[data-testid=\\"card-inline-stat-incomplete\\"]"); return pass?.textContent.includes("PASS/REC") && !/yds/i.test(pass?.textContent || "") && rush?.textContent.includes("RUSH") && !/yds/i.test(rush?.textContent || "") && interception?.textContent.includes("INT") && incomplete?.textContent.includes("INCOMP") && !document.querySelector("[data-testid=\\"card-inline-stat-pass-yard\\"]") && !document.querySelector("[data-testid=\\"card-inline-stat-reception\\"]"); })()',
         page.sessionId,
       ),
       true,

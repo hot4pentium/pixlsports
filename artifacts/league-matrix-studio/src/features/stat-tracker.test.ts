@@ -341,6 +341,29 @@ test('athlete stat choices survive normalization across sports and enable only s
   assert.equal(isAthleteStatAssigned(createGameSession('basketball', {}), 'rebound'), true, 'legacy games in other sports retain existing controls');
 });
 
+test('football Incomplete is a zero-point team and athlete stat', () => {
+  const incomplete = getSportRule('football').stats.find(({ id }) => id === 'incomplete');
+  assert.deepEqual(incomplete, {
+    id: 'incomplete',
+    label: 'Incomplete',
+    shortLabel: 'INCOMP',
+    points: 0,
+    featured: true,
+    liveHidden: false,
+  });
+
+  let game = createGameSession('football', { athleteAssignedStatIds: ['incomplete'] });
+  game = addStatEvent(game, 'incomplete', new Date('2026-09-17T12:01:00Z'), 0, 'team');
+  game = addStatEvent(game, 'incomplete', new Date('2026-09-17T12:02:00Z'), 0, 'athlete');
+
+  assert.equal(game.stats.incomplete, 2);
+  assert.deepEqual(game.events.map(({ statId, attribution }) => ({ statId, attribution })), [
+    { statId: 'incomplete', attribution: 'team' },
+    { statId: 'incomplete', attribution: 'athlete' },
+  ]);
+  assert.equal(game.score, 0);
+});
+
 test('final correction rejects nonfinal games, invalid stats, athlete overages, and incoherent scores', () => {
   const now = new Date('2026-09-25T20:00:00.000Z');
   const live = createGameSession('basketball', {}, now);
