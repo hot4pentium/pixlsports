@@ -49,6 +49,7 @@ struct SupporterHypeCardView: View {
     @State private var draftShowEvents = false
     @State private var draftPaused = false
     @State private var draftFavoriteMoment = ""
+    @State private var isShowingPublicPreview = false
     @State private var selectedSide: NativeHypeCardSide = .front
     @State private var backSideTransition: NativeHypeCardSideTransition?
     @State private var cardRotation = 0.0
@@ -373,6 +374,7 @@ struct SupporterHypeCardView: View {
             privatePhoto = nil
             settings = nil
             settingsAccountSubject = nil
+            isShowingPublicPreview = false
             loading = true
             Task { await loadCard() }
         }
@@ -414,13 +416,22 @@ struct SupporterHypeCardView: View {
                 .foregroundStyle(SupporterHomeColors.muted)
                 .frame(maxWidth: .infinity, minHeight: 240)
         } else if let card {
+            if !isPublicRecipient, settings != nil {
+                publicPreviewAction
+            }
+            if isShowingPublicPreview {
+                publicPreviewNotice
+            }
             publicCardContent(card)
-            editAthleteDetailsButton
-            if let cheers = card.liveTaps {
-                NativeFanCheersView(summary: cheers)
+            if !isShowingPublicPreview {
+                editAthleteDetailsButton
+                if let cheers = card.liveTaps {
+                    NativeFanCheersView(summary: cheers)
+                }
             }
             if let shareURL = card.shareURL,
-               (isPublicRecipient || (settings?.showHypeCard == true && settings?.paused == false)) {
+               (isPublicRecipient || (settings?.showHypeCard == true && settings?.paused == false)),
+               !isShowingPublicPreview {
                 ShareLink(item: shareURL) {
                     Label("Share HYPE Card", systemImage: "square.and.arrow.up")
                         .font(.headline)
@@ -446,20 +457,28 @@ struct SupporterHypeCardView: View {
                 }
             }
         } else if !isPublicRecipient, let privateCard {
-            Text("Private preview · only visible to your linked account")
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(SupporterHomeColors.accentText)
-                .accessibilityIdentifier("native-hype-card-private-preview")
-            hypeCard(
-                athleteName: privateCard.athleteName,
-                teamName: privateCard.teamName,
-                seasonName: privateCard.seasonName,
-                photoURL: nil,
-                privatePhoto: privatePhoto
-            )
-            editAthleteDetailsButton
-            if let cheers = privateCard.liveTaps {
-                NativeFanCheersView(summary: cheers)
+            if settings != nil {
+                publicPreviewAction
+            }
+            if isShowingPublicPreview, let previewCard = publicPreviewCard {
+                publicPreviewNotice
+                publicCardContent(previewCard)
+            } else {
+                Text("Private preview · only visible to your linked account")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(SupporterHomeColors.accentText)
+                    .accessibilityIdentifier("native-hype-card-private-preview")
+                hypeCard(
+                    athleteName: privateCard.athleteName,
+                    teamName: privateCard.teamName,
+                    seasonName: privateCard.seasonName,
+                    photoURL: nil,
+                    privatePhoto: privatePhoto
+                )
+                editAthleteDetailsButton
+                if let cheers = privateCard.liveTaps {
+                    NativeFanCheersView(summary: cheers)
+                }
             }
         } else if let errorMessage {
             VStack(alignment: .leading, spacing: 12) {
@@ -500,7 +519,7 @@ struct SupporterHypeCardView: View {
             .padding(.vertical, 36)
         }
 
-        if !isPublicRecipient, settings != nil {
+        if !isPublicRecipient, settings != nil, !isShowingPublicPreview {
             if let athleteProfile {
                 athleteProfileSummary(athleteProfile)
             }
@@ -648,6 +667,17 @@ struct SupporterHypeCardView: View {
             }
             return sides
         }
+        if isShowingPublicPreview {
+            guard publicPreviewCard != nil else { return [.front] }
+            var sides: [NativeHypeCardSide] = [.front, .videos]
+            if settings?.showStats == true {
+                sides.append(.stats)
+            }
+            if settings?.showEvents == true {
+                sides.append(.events)
+            }
+            return sides
+        }
         guard let card, settings?.showHypeCard == true, settings?.paused == false else {
             return [.front]
         }
@@ -659,6 +689,60 @@ struct SupporterHypeCardView: View {
             sides.append(.events)
         }
         return sides
+    }
+
+    private var publicPreviewCard: NativePublicHypeCard? {
+        if let card { return card }
+        guard let privateCard else { return nil }
+        return NativePublicHypeCard(
+            athleteName: privateCard.athleteName,
+            teamName: privateCard.teamName,
+            seasonName: privateCard.seasonName,
+            sport: athleteProfile?.sport ?? "unknown",
+            photoUrl: nil,
+            cutoutUrl: nil,
+            favoriteMoment: privateCard.favoriteMoment,
+            showEvents: settings?.showEvents ?? false,
+            hypeCard: nil,
+            videos: [],
+            stats: nil,
+            events: []
+        )
+    }
+
+    private var publicPreviewAction: some View {
+        Button {
+            withAnimation(.easeInOut(duration: 0.2)) {
+                isShowingPublicPreview.toggle()
+                selectedSide = .front
+                cardRotation = 0
+                backSideTransition = nil
+                showShareQR = false
+            }
+        } label: {
+            Label(
+                isShowingPublicPreview ? "Exit public preview" : "View as public",
+                systemImage: isShowingPublicPreview ? "person.crop.rectangle" : "eye"
+            )
+            .font(.headline.weight(.bold))
+            .frame(maxWidth: .infinity, minHeight: 46)
+        }
+        .buttonStyle(.bordered)
+        .tint(SupporterHomeColors.accentText)
+        .accessibilityIdentifier("native-hype-card-view-as-public")
+    }
+
+    private var publicPreviewNotice: some View {
+        Label(
+            settings?.showHypeCard == true && settings?.paused == false
+                ? "Visitor-style preview · read-only"
+                : "Public preview · this card remains private",
+            systemImage: "eye"
+        )
+        .font(.subheadline.weight(.semibold))
+        .foregroundStyle(SupporterHomeColors.accentText)
+        .fixedSize(horizontal: false, vertical: true)
+        .accessibilityIdentifier("native-hype-card-public-preview-notice")
     }
 
     @ViewBuilder
@@ -801,6 +885,8 @@ struct SupporterHypeCardView: View {
         case .stats:
             if (isPublicRecipient || settings?.showStats == true), let stats = card.stats {
                 statsSide(stats)
+            } else if isShowingPublicPreview && settings?.showStats == true {
+                emptySide(title: "Stats are not available yet", detail: "Finalized stats will appear here when they are ready to share.")
             } else {
                 emptySide(title: "Stats are unavailable", detail: "The card owner has not enabled finalized stats.")
             }

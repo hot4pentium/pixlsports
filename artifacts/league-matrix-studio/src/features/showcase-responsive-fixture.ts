@@ -40,6 +40,10 @@ window.fetch=async(input,init)=>{
     if(scenario==='delayed-owner-invites') await holdFixtureRequest('owner-invites');
     data=ownerCards;
   }
+  else if(path.includes('/athlete-invites/')&&!path.endsWith('/fan')) {
+    const inviteToken=path.split('/').at(-1);
+    data=ownerCards.find(invite=>invite.inviteToken===inviteToken)??card;
+  }
   else if(path.endsWith('/fan')) {
     window.__fixtureAttempts.fanCard++;
     if(scenario==='delayed-fan-card') await holdFixtureRequest('fan-card');

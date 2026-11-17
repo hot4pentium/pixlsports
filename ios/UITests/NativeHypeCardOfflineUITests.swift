@@ -145,6 +145,47 @@ final class NativeHypeCardOfflineUITests: XCTestCase {
         try exerciseOfflineRestore(visibility: "hidden")
     }
 
+    func testHiddenOwnerCanPreviewVisitorCardWithoutChangingSettings() throws {
+        try requireVisibility("hidden")
+        continueAfterFailure = false
+
+        let app = XCUIApplication()
+        app.launch()
+        defer { app.terminate() }
+        openOwnerCard(in: app, visibility: "hidden")
+
+        let statsSetting = app.switches["native-hype-card-toggle-stats"]
+        let eventsSetting = app.switches["native-hype-card-toggle-events"]
+        XCTAssertTrue(statsSetting.waitForExistence(timeout: 10))
+        XCTAssertTrue(eventsSetting.exists)
+        let statsWereShared = statsSetting.value as? String == "1"
+        let eventsWereShared = eventsSetting.value as? String == "1"
+
+        let preview = app.buttons["native-hype-card-view-as-public"]
+        XCTAssertTrue(preview.waitForExistence(timeout: 10))
+        preview.tap()
+        XCTAssertTrue(
+            app.descendants(matching: .any)["native-hype-card-public-preview-notice"].waitForExistence(timeout: 10),
+            "The owner sees a clear, read-only public preview state."
+        )
+        XCTAssertTrue(app.buttons["native-hype-card-side-front"].exists)
+        XCTAssertTrue(app.buttons["native-hype-card-side-videos"].exists)
+        XCTAssertEqual(app.buttons["native-hype-card-side-stats"].exists, statsWereShared)
+        XCTAssertEqual(app.buttons["native-hype-card-side-events"].exists, eventsWereShared)
+        XCTAssertFalse(
+            app.switches["native-hype-card-toggle-public"].exists,
+            "Publication controls are not part of the visitor-style preview."
+        )
+        XCTAssertFalse(app.buttons["native-hype-card-share"].exists)
+        XCTAssertTrue(app.buttons["native-hype-card-view-as-public"].label.contains("Exit public preview"))
+
+        app.buttons["native-hype-card-view-as-public"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["native-hype-card-private-preview"].waitForExistence(timeout: 10))
+        let publicToggle = app.switches["native-hype-card-toggle-public"]
+        reveal(publicToggle, in: app)
+        XCTAssertEqual(publicToggle.value as? String, "0", "Opening the preview leaves the card private.")
+    }
+
     func testOwnerCanOpenAndSaveAthleteDetailsFromHypeCard() throws {
         try requireVisibility("public")
         continueAfterFailure = false

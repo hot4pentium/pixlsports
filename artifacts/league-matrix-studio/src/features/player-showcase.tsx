@@ -14,10 +14,12 @@ import {
   getGetAthleteFanCardQueryKey,
   useGetAthleteFanCard,
   getGetAthleteInviteQueryKey,
+  useGetAthleteInvite,
   useUpdateAthleteInvite,
   type AthleteInviteInput,
   type OwnedAthleteInvite,
   type PublicAthleteFanCard,
+  type PublicAthleteInvite,
 } from '@workspace/api-client-react';
 import type { SupporterProfile } from './supporter-dashboard';
 import { AthleteEditorInvitationPanel } from './athlete-invite';
@@ -51,6 +53,7 @@ export interface PlayerShowcaseContentProps {
   cardPublicHref?: string;
   cardCandidates?: readonly OwnedAthleteInvite[];
   ownerInvite?: OwnedAthleteInvite | null;
+  ownerPreviewCard?: PublicAthleteInvite | null;
   ownerExperience?: boolean;
   selectedCardToken?: string;
   onSelectCard?: (inviteToken: string) => void;
@@ -62,7 +65,7 @@ function sportLabel(sport: string | null) {
   return sport ? sport.replace(/[-_]/g, ' ').replace(/^./, (c) => c.toUpperCase()) : 'Sport';
 }
 
-export function PlayerShowcaseContent({ profile, linkedCard, cardStatus = 'not-linked', cardEditHref, profileEditHref, cardPublicHref, cardCandidates = [], ownerInvite, ownerExperience = false, selectedCardToken, onSelectCard, selectionDisabled = false, onRetryCard }: PlayerShowcaseContentProps) {
+export function PlayerShowcaseContent({ profile, linkedCard, cardStatus = 'not-linked', cardEditHref, profileEditHref, cardPublicHref, cardCandidates = [], ownerInvite, ownerPreviewCard, ownerExperience = false, selectedCardToken, onSelectCard, selectionDisabled = false, onRetryCard }: PlayerShowcaseContentProps) {
   const card = cardStatus === 'ready' ? linkedCard ?? null : null;
   const privateCheers = cardCandidates.find(candidate => candidate.inviteToken === selectedCardToken)?.liveTaps;
   const privateFrontPreview = cardStatus === 'not-shared' && ownerInvite;
@@ -101,7 +104,7 @@ export function PlayerShowcaseContent({ profile, linkedCard, cardStatus = 'not-l
         )}
         <div className="ps__card-only" role="region" aria-label={`${profile.athleteName || 'Athlete'} HYPE Card Showcase`}>
           {cardPicker}
-          {card || privateFrontPreview ? (
+          {card || privateFrontPreview || (ownerExperience && ownerPreviewCard) ? (
             <div className="ps__card-only-panel" data-testid="showcase-hype-card-preview">
               <div className="ps__card-only-heading">
                 <div>
@@ -120,7 +123,9 @@ export function PlayerShowcaseContent({ profile, linkedCard, cardStatus = 'not-l
               {ownerInvite ? (
                 <div className="ps__owner-card-surface-container" aria-label={`${card?.athleteName ?? profile.athleteName} HYPE Card preview`} data-testid="showcase-card-art">
                   <OwnerHypeCardSurface
+                    key={ownerInvite.inviteToken}
                     card={card}
+                    ownerPreviewCard={ownerPreviewCard}
                     invite={ownerInvite}
                     athleteName={card?.athleteName ?? ownerInvite.athleteName}
                     teamName={card?.teamName ?? ownerInvite.teamName}
@@ -224,7 +229,24 @@ export function PlayerShowcasePage({ profile, userId }: { profile: SupporterProf
       refetchOnWindowFocus: true,
     },
   });
+  const ownerPreviewQuery = useGetAthleteInvite(matchedInvite?.inviteToken ?? '', {
+    query: {
+      enabled: Boolean(userId && matchedInvite && (!matchedInvite.showHypeCard || matchedInvite.paused)),
+      queryKey: [...getGetAthleteInviteQueryKey(matchedInvite?.inviteToken ?? ''), userId ?? null],
+      staleTime: 0,
+      refetchOnMount: 'always',
+      refetchOnWindowFocus: true,
+      retry: false,
+    },
+  });
   const inviteToken = matchedInvite?.inviteToken;
+  const ownerPreviewCard = ownerPreviewQuery.data
+    && ownerPreviewQuery.data.inviteToken === inviteToken
+    && ownerPreviewQuery.data.athleteName.trim().toLocaleLowerCase() === profile.athleteName.trim().toLocaleLowerCase()
+    && ownerPreviewQuery.data.teamName.trim().toLocaleLowerCase() === profile.teamName.trim().toLocaleLowerCase()
+    && ownerPreviewQuery.data.sport === matchedInvite?.sport
+    ? ownerPreviewQuery.data
+    : null;
   const linkedCard = fanCardQuery.data
     && fanCardQuery.data.inviteToken === inviteToken
     && fanCardQuery.data.athleteName.trim().toLocaleLowerCase() === profile.athleteName.trim().toLocaleLowerCase()
@@ -533,6 +555,7 @@ export function PlayerShowcasePage({ profile, userId }: { profile: SupporterProf
       </div>
       <PlayerShowcaseContent profile={profile} linkedCard={linkedCard} cardStatus={cardStatus}
         ownerInvite={matchedInvite}
+        ownerPreviewCard={ownerPreviewCard}
         ownerExperience
         cardCandidates={hasAmbiguousInvite ? inviteCandidates : undefined}
         selectedCardToken={selectedInvite?.inviteToken}

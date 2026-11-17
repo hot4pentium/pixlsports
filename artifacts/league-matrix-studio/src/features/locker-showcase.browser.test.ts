@@ -108,6 +108,7 @@ const client = new QueryClient({defaultOptions:{queries:{retry:false}}});
 const root = createRoot(document.getElementById('root'));
 window.__requests = []; window.__copied = ''; window.__appearanceSaves = []; window.__invitationPayloads = []; window.__momentSaves = []; window.__ownerSettingsSaves = [];
 window.__fixtureUser = null; window.__ownerInviteResponses = 0;
+window.__getOwnerInvite = () => state.ownerInvites.find(invite=>invite.inviteToken==='fixture-athlete');
 window.__alertPreferences = {liveAlerts:false,eventAlerts:false,preEventAlerts:false,active:true};
 window.__followCreates = []; window.__followUpdates = []; window.__followDeletes = 0;
 window.__permissionResult = 'granted';
@@ -591,6 +592,25 @@ test('Showcase keeps the HYPE Card central without a Favorite Moment field', { t
     }
     assert.equal(await browser.evaluate(`document.querySelectorAll('[data-testid="owner-hype-card-surface"] [data-testid^="button-living-card-"]').length`), 4,
       'the owner card offers Front, Videos, Stats, and Events when each is allowed');
+    await browser.evaluate(`window.__update({ownerInvites:[{...window.__getOwnerInvite(),showHypeCard:false,showStats:false,showEvents:false,paused:true}]})`);
+    await browser.wait(`document.querySelector('[data-testid="toggle-show-hype-card"]')?.checked === false`);
+    await browser.evaluate(`document.querySelector('[data-testid="button-owner-hype-card-public-preview"]').click()`);
+    await browser.wait(`document.querySelector('[data-testid="owner-card-public-preview-note"]')`);
+    assert.ok(await browser.evaluate(`Boolean(document.querySelector('[data-testid="button-living-card-videos"]'))`),
+      'the owner can open the visitor-style preview while the card is private');
+    assert.equal(await browser.evaluate(`document.querySelector('[data-testid="button-living-card-stats"]')`), null,
+      'disabled Stats stay hidden in the public preview');
+    assert.equal(await browser.evaluate(`document.querySelector('[data-testid="button-living-card-events"]')`), null,
+      'disabled Events stay hidden in the public preview');
+    await browser.evaluate(`document.querySelector('[data-testid="button-living-card-videos"]').click()`);
+    await browser.wait(`document.querySelector('[data-testid="owner-card-videos-side"]')`);
+    assert.equal(await browser.evaluate(`window.__ownerSettingsSaves.length`), 0,
+      'previewing does not submit a publication or settings change');
+    assert.equal(await browser.evaluate(`window.__getOwnerInvite().showHypeCard`), false);
+    assert.equal(await browser.evaluate(`window.__getOwnerInvite().paused`), true);
+    await browser.evaluate(`document.querySelector('[data-testid="button-owner-hype-card-public-preview"]').click()`);
+    await browser.evaluate(`window.__update({ownerInvites:[{...window.__getOwnerInvite(),showHypeCard:true,showStats:true,showEvents:true,paused:false}]})`);
+    await browser.wait(`document.querySelectorAll('[data-testid^="button-living-card-"]').length === 4`);
     assert.ok(await browser.evaluate(`Boolean(document.querySelector('[data-testid="input-owner-hype-card-url"]'))`), 'the parent share control remains available');
     assert.ok(await browser.evaluate(`document.querySelector('[data-testid="input-owner-hype-card-url"]').value.endsWith('/fan/fixture-athlete')`), 'sharing uses the direct HYPE Card URL');
     assert.ok(await browser.evaluate(`Boolean(document.querySelector('[data-testid="owner-item-hype-card-settings"]'))`), 'the private owner page includes HYPE Card settings');

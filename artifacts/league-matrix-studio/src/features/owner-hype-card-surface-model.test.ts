@@ -47,3 +47,22 @@ test('stats require finalized stats and events require both sharing flags', () =
     cardAllowsEvents: true,
   }), ['front', 'videos', 'stats']);
 });
+
+test('owner public preview includes only sections allowed by current sharing settings', () => {
+  assert.deepEqual(getOwnerHypeCardSides({
+    isPublicActive: false,
+    isPublicPreview: true,
+    inviteAllowsStats: false,
+    cardHasStats: true,
+    inviteAllowsEvents: false,
+    cardAllowsEvents: true,
+  }), ['front', 'videos']);
+  assert.deepEqual(getOwnerHypeCardSides({
+    isPublicActive: false,
+    isPublicPreview: true,
+    inviteAllowsStats: true,
+    cardHasStats: true,
+    inviteAllowsEvents: true,
+    cardAllowsEvents: true,
+  }), ['front', 'videos', 'stats', 'events']);
+});

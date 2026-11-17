@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { CalendarDays, ChartNoAxesCombined, Play, RectangleVertical, SquarePlay } from 'lucide-react';
-import type { PublicAthleteFanCard } from '@workspace/api-client-react';
+import type { PublicAthleteFanCard, PublicAthleteInvite } from '@workspace/api-client-react';
 import { LivingCardVideo } from './living-card-video';
 import { NativeHypeCardFront } from './living-athlete-card-front';
 import { LivingCardControls } from './living-card-controls';
@@ -28,7 +28,8 @@ type OwnerInvite = {
 };
 
 type Props = {
-  card: PublicAthleteFanCard | null;
+  card: OwnerCardData | null;
+  ownerPreviewCard?: OwnerCardData | null;
   invite?: OwnerInvite | null;
   athleteName: string;
   teamName?: string;
@@ -36,9 +37,14 @@ type Props = {
   privatePreview?: boolean;
 };
 
+type OwnerCardData = Pick<
+  PublicAthleteFanCard | PublicAthleteInvite,
+  'athleteName' | 'teamName' | 'seasonName' | 'sport' | 'photoUrl' | 'cardAppearance' | 'videos' | 'stats' | 'events' | 'showEvents'
+>;
+
 function CardSideContent({ side, card, athleteName, teamName, seasonName }: {
   side: PrimaryCardSide;
-  card: PublicAthleteFanCard;
+  card: OwnerCardData;
   athleteName: string;
   teamName: string;
   seasonName: string;
@@ -146,14 +152,18 @@ function CardSideContent({ side, card, athleteName, teamName, seasonName }: {
 }
 
 /** Owner-only preview. Its available sides are derived from the verified invite and loaded card. */
-export function OwnerHypeCardSurface({ card, invite, athleteName, teamName = '', sport = 'Sport', privatePreview = false }: Props) {
+export function OwnerHypeCardSurface({ card, ownerPreviewCard, invite, athleteName, teamName = '', sport = 'Sport', privatePreview = false }: Props) {
   const publicActive = Boolean(invite?.showHypeCard && !invite.paused && card);
+  const [isPublicPreview, setIsPublicPreview] = useState(false);
+  const previewCard = ownerPreviewCard ?? card;
+  const visitorCard = isPublicPreview ? previewCard : card ?? ownerPreviewCard ?? null;
   const available: PrimaryCardSide[] = getOwnerHypeCardSides({
     isPublicActive: publicActive,
+    isPublicPreview,
     inviteAllowsStats: Boolean(invite?.showStats),
-    cardHasStats: Boolean(card?.stats),
+    cardHasStats: Boolean(visitorCard?.stats),
     inviteAllowsEvents: Boolean(invite?.showEvents),
-    cardAllowsEvents: Boolean(card?.showEvents),
+    cardAllowsEvents: Boolean(visitorCard?.showEvents),
   });
   const [flip, setFlip] = useState(() => initialFlipState('front'));
 
@@ -177,25 +187,46 @@ export function OwnerHypeCardSurface({ card, invite, athleteName, teamName = '',
     setFlip((current) => beginFlip(reconcileFlip(current, available), next, available, reduced));
   };
 
-  const previewPhoto = card?.photoUrl ?? invite?.photoUrl ?? null;
-  const previewAppearance = card?.cardAppearance ?? invite?.cardAppearance;
+  const previewPhoto = visitorCard?.photoUrl ?? invite?.photoUrl ?? null;
+  const previewAppearance = visitorCard?.cardAppearance ?? invite?.cardAppearance;
 
   return (
-    <div className={`owner-hype-surface${publicActive ? '' : ' owner-hype-surface--private'}`} data-testid="owner-hype-card-surface">
+    <div className={`owner-hype-surface${publicActive || isPublicPreview ? '' : ' owner-hype-surface--private'}`} data-testid="owner-hype-card-surface">
+      {invite && (
+        <button
+          type="button"
+          className="owner-hype-public-preview-toggle"
+          onClick={() => {
+            setIsPublicPreview((current) => !current);
+            setFlip(initialFlipState('front'));
+          }}
+          data-testid="button-owner-hype-card-public-preview"
+        >
+          {isPublicPreview ? 'Exit public preview' : 'View as public'}
+        </button>
+      )}
       <div className="owner-hype-stage" aria-busy={displayFlip.busy} data-testid="owner-hype-card-flip-container">
         <div className="owner-hype-flip-inner" data-rotated={displayFlip.rotated ? 'true' : 'false'} data-animate={displayFlip.animate ? 'true' : 'false'}>
           <div className="owner-hype-face owner-hype-face--front" aria-hidden={displayFlip.rotated || undefined} inert={displayFlip.rotated || undefined}>
             {displayFlip.frontFace === 'front' ? (
               <NativeHypeCardFront athleteName={athleteName} teamName={teamName} seasonName={invite?.seasonName} photoUrl={previewPhoto} appearance={previewAppearance} />
-            ) : card && <CardSideContent side={displayFlip.frontFace as PrimaryCardSide} card={card} athleteName={athleteName} teamName={teamName} seasonName={invite?.seasonName ?? ''} />}
+            ) : visitorCard && <CardSideContent side={displayFlip.frontFace as PrimaryCardSide} card={visitorCard} athleteName={athleteName} teamName={teamName} seasonName={invite?.seasonName ?? ''} />}
           </div>
           <div className="owner-hype-face owner-hype-face--back" aria-hidden={!displayFlip.rotated || undefined} inert={!displayFlip.rotated || undefined}>
-            {displayFlip.backFace && card && <CardSideContent side={displayFlip.backFace as PrimaryCardSide} card={card} athleteName={athleteName} teamName={teamName} seasonName={invite?.seasonName ?? ''} />}
+            {displayFlip.backFace && visitorCard && <CardSideContent side={displayFlip.backFace as PrimaryCardSide} card={visitorCard} athleteName={athleteName} teamName={teamName} seasonName={invite?.seasonName ?? ''} />}
           </div>
         </div>
       </div>
-      {publicActive && card && <LivingCardControls side={displayFlip.selected as PrimaryCardSide} tabs={available} onSelectSide={selectSide} eventCount={card.events.length} />}
-      {!publicActive && (
+      {(publicActive || isPublicPreview) && visitorCard && <LivingCardControls side={displayFlip.selected as PrimaryCardSide} tabs={available} onSelectSide={selectSide} eventCount={visitorCard.events.length} />}
+      {isPublicPreview ? (
+        <div className="owner-hype-private-note" role="status" data-testid="owner-card-public-preview-note">
+          <span className="owner-hype-private-mark"><RectangleVertical aria-hidden="true" /></span>
+          <div>
+            <strong>{publicActive ? 'Visitor-style preview' : 'Public preview · still private'}</strong>
+            <p>This read-only preview does not change your sharing or pause settings.</p>
+          </div>
+        </div>
+      ) : !publicActive && (
         <div className="owner-hype-private-note" role="status" data-testid="owner-card-private-explanation">
           <span className="owner-hype-private-mark"><RectangleVertical aria-hidden="true" /></span>
           <div>

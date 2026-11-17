@@ -8,6 +8,21 @@
   max-width: 380px;
   margin-inline: auto;
 }
+.owner-hype-public-preview-toggle {
+  justify-self: start;
+  min-height: 40px;
+  padding: 8px 13px;
+  border: 1px solid rgba(40,120,245,.32);
+  border-radius: 999px;
+  background: #fff;
+  color: #174f9f;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 750;
+  cursor: pointer;
+}
+.owner-hype-public-preview-toggle:hover { background: #eef5ff; }
+.owner-hype-public-preview-toggle:focus-visible { outline: 3px solid #2878f5; outline-offset: 2px; }
 .owner-hype-stage {
   position: relative;
   isolation: isolate;
