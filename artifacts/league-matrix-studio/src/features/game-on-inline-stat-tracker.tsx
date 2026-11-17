@@ -23,6 +23,7 @@ import {
   getGamePhaseLabel,
   getSportRule,
   getLiveTrackingStats,
+  isAthleteStatAssigned,
   getTrackerStorageKeys,
   getTrackerSportForProfile,
   readStoredActiveGame,
@@ -40,6 +41,7 @@ import { SoccerPeriodChoice } from './tracker-period-controls';
 import { saveCompletionHandoff, trackerCompletionHandoffEvent } from './tracker-completion-handoff';
 import { clearPendingTrackerCalendarSync, savePendingTrackerCalendarSync, trackerCalendarSyncEvent } from './tracker-calendar-sync';
 import { toStatTrackerShareInput } from './stat-tracker-share';
+import { FootballAthleteStatSetup } from './football-athlete-stat-setup';
 import './game-on-inline-stat-tracker.css';
 
 type GameOnInlineStatTrackerProps = {
@@ -106,6 +108,8 @@ export function GameOnInlineStatTracker({
   const [otherActiveGame, setOtherActiveGame] = useState<GameSession | null>(null);
   const [loading, setLoading] = useState(true);
   const [sportChoiceRequired, setSportChoiceRequired] = useState(false);
+  const [footballSetupOpen, setFootballSetupOpen] = useState(false);
+  const [footballAthleteStatIds, setFootballAthleteStatIds] = useState<string[]>([]);
   const [error, setError] = useState('');
   const [calendarStatusSyncing, setCalendarStatusSyncing] = useState(false);
   const [calendarStatusSyncError, setCalendarStatusSyncError] = useState('');
@@ -174,7 +178,7 @@ export function GameOnInlineStatTracker({
     setConfirmEndGame(false);
   }, [game?.id]);
 
-  const createEventGame = (chosenSport?: Sport) => {
+  const createEventGame = (chosenSport?: Sport, athleteAssignedStatIds?: string[]) => {
     if (!userId) return;
     try {
       const storedData = readStoredTrackerData(window.localStorage, userId);
@@ -183,11 +187,17 @@ export function GameOnInlineStatTracker({
         setSportChoiceRequired(true);
         return;
       }
+      if (nextSport === 'football' && athleteAssignedStatIds === undefined) {
+        setFootballAthleteStatIds([]);
+        setFootballSetupOpen(true);
+        return;
+      }
       const next = createGameSession(nextSport, {
         date,
         opponent,
         sourceEventId: eventId,
         ...(nextSport === 'soccer' ? { soccerPeriodFormat: null } : {}),
+        ...(nextSport === 'football' ? { athleteAssignedStatIds: athleteAssignedStatIds ?? [] } : {}),
       });
       saveStoredActiveGame(window.localStorage, userId, next);
       setOtherActiveGame(null);
@@ -195,6 +205,7 @@ export function GameOnInlineStatTracker({
       setEndedElsewhere(false);
       setCurrentGame(next);
       setSportChoiceRequired(false);
+      setFootballSetupOpen(false);
       setError('');
     } catch {
       setError('This game could not be saved on this device. Check storage access and try again.');
@@ -565,6 +576,25 @@ export function GameOnInlineStatTracker({
           )}
           <Link href={trackerHref} className="game-on-quick-tracker__primary">Open full tracker</Link>
         </div>
+      ) : footballSetupOpen && !game ? (
+        <div className="game-on-quick-tracker__message game-on-quick-tracker__football-setup" data-testid="inline-football-athlete-stat-setup">
+          <FootballAthleteStatSetup
+            athleteName={athleteName}
+            stats={getLiveTrackingStats('football', getSportRule('football').stats.filter((item) => !item.liveHidden))}
+            selectedStatIds={footballAthleteStatIds}
+            onChange={setFootballAthleteStatIds}
+            testIdPrefix={`inline-${eventId}`}
+          />
+          <p>Tap the large stat button for a team stat. Selected stats also get a player-initial button.</p>
+          <div className="game-on-quick-tracker__football-setup-actions">
+            <button type="button" className="game-on-quick-tracker__game-action" onClick={() => setFootballSetupOpen(false)} data-testid={`button-inline-cancel-football-setup-${eventId}`}>
+              Back
+            </button>
+            <button type="button" className="game-on-quick-tracker__primary" onClick={() => createEventGame('football', footballAthleteStatIds)} data-testid={`button-inline-confirm-football-setup-${eventId}`}>
+              Start football tracking
+            </button>
+          </div>
+        </div>
       ) : sportChoiceRequired && !game ? (
         <div className="game-on-quick-tracker__message" role="group" aria-label="Choose a sport before tracking" data-testid="inline-tracker-sport-choice">
           <p>Choose a sport to start tracking this game.</p>
@@ -656,6 +686,7 @@ export function GameOnInlineStatTracker({
           <div className="game-on-quick-tracker__stat-grid">
             {stats.map((item) => {
               const isPassReception = game.sport === 'football' && item.id === 'pass-reception';
+              const athleteStatEnabled = isAthleteStatAssigned(game, item.id);
               const rawCounts = countStatEventsByAttribution(game, isPassReception ? ['pass-yard', 'reception'] : [item.id]);
               const counts = isPassReception
                 ? { team: Math.ceil(rawCounts.team / 2), athlete: Math.ceil(rawCounts.athlete / 2) }
@@ -664,7 +695,7 @@ export function GameOnInlineStatTracker({
                 ? Math.max(game.stats['pass-yard'] ?? 0, game.stats.reception ?? 0)
                 : game.stats[item.id] ?? 0;
               return (
-                <div className="game-on-quick-tracker__stat-card" key={item.id} data-testid={`card-inline-stat-${item.id}`}>
+                <div className="game-on-quick-tracker__stat-card" key={item.id} data-athlete-enabled={athleteStatEnabled ? 'true' : 'false'} data-testid={`card-inline-stat-${item.id}`}>
                   <button
                     type="button"
                     disabled={game.status !== 'live'}
@@ -678,7 +709,7 @@ export function GameOnInlineStatTracker({
                     <strong>{count}</strong>
                     <span className="game-on-quick-tracker__stat-counts">Team {counts.team} · Athlete {counts.athlete}</span>
                   </button>
-                  <button
+                  {athleteStatEnabled && <button
                     type="button"
                     disabled={game.status !== 'live'}
                     onClick={() => updateGame((current) => isPassReception
@@ -689,7 +720,7 @@ export function GameOnInlineStatTracker({
                     className="game-on-quick-tracker__athlete-tap"
                   >
                     {initials(athleteName)}
-                  </button>
+                  </button>}
                 </div>
               );
             })}

@@ -74,6 +74,7 @@ export type GameSession = {
   sourceEventId?: string;
   liveTapsOnly?: boolean;
   sport: Sport;
+  athleteAssignedStatIds?: string[];
   status: GameStatus;
   pauseReason?: 'halftime';
   date: string;
@@ -379,11 +380,20 @@ export function normalizeGameSession(game: GameSession): GameSession {
     possessionSide: _untrustedPossessionSide,
     opponentStats: _untrustedOpponentStats,
     opponentYardStats: _untrustedOpponentYardStats,
+    athleteAssignedStatIds: _untrustedAthleteAssignedStatIds,
     ...rest
   } = game;
   const finalCorrection = normalizeFinalCorrection(game.finalCorrection, game.sport, game.stats);
+  const validFootballStatIds = new Set([
+    ...sportRules.football.stats.map(({ id }) => id),
+    'pass-reception',
+  ]);
+  const athleteAssignedStatIds = game.sport === 'football' && Array.isArray(game.athleteAssignedStatIds)
+    ? [...new Set(game.athleteAssignedStatIds.filter((id) => validFootballStatIds.has(id)))]
+    : undefined;
   return {
     ...rest,
+    ...(athleteAssignedStatIds ? { athleteAssignedStatIds } : {}),
     ...(game.status === 'paused' && game.pauseReason === 'halftime' ? { pauseReason: 'halftime' as const } : {}),
     ...(typeof game.sourceEventId === 'string' && game.sourceEventId.trim()
       ? { sourceEventId: game.sourceEventId }
@@ -563,6 +573,16 @@ export function getSportRule(sport: Sport): SportRule {
   return sportRules[sport];
 }
 
+export function isAthleteStatAssigned(game: Pick<GameSession, 'sport' | 'athleteAssignedStatIds'>, statId: string): boolean {
+  if (game.sport !== 'football' || !Array.isArray(game.athleteAssignedStatIds)) return true;
+  const assigned = new Set(game.athleteAssignedStatIds);
+  if (assigned.has(statId)) return true;
+  if (statId === 'pass-reception') {
+    return assigned.has('pass-yard') && assigned.has('reception');
+  }
+  return (statId === 'pass-yard' || statId === 'reception') && assigned.has('pass-reception');
+}
+
 /** Share live-card labels while keeping the full tracker able to use separate football stat IDs. */
 export function getLiveTrackingStats(
   sport: Sport,
@@ -605,13 +625,23 @@ export function isSport(value: unknown): value is Sport {
 
 export function createGameSession(
   sport: Sport,
-  input: { date?: string; opponent?: string; notes?: string; sourceEventId?: string; soccerPeriodFormat?: SoccerPeriodFormat | null },
+  input: {
+    date?: string;
+    opponent?: string;
+    notes?: string;
+    sourceEventId?: string;
+    soccerPeriodFormat?: SoccerPeriodFormat | null;
+    athleteAssignedStatIds?: readonly string[];
+  },
   now = new Date(),
 ): GameSession {
   return {
     id: `tracker-game-${now.getTime()}-${Math.random().toString(36).slice(2, 8)}`,
     ...(input.sourceEventId ? { sourceEventId: input.sourceEventId } : {}),
     sport,
+    ...(sport === 'football' && input.athleteAssignedStatIds
+      ? { athleteAssignedStatIds: [...input.athleteAssignedStatIds] }
+      : {}),
     status: 'live',
     date: input.date ?? now.toISOString().slice(0, 10),
     opponent: input.opponent?.trim() ?? '',

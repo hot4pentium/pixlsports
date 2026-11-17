@@ -362,6 +362,7 @@ function TrackerHarness() {
   const [date, setDate] = useState(scheduledGame.date);
   const [opponent, setOpponent] = useState(scheduledGame.opponent);
   const [notes, setNotes] = useState('');
+  const [footballAthleteStatIds, setFootballAthleteStatIds] = useState([]);
   const [reviewed, setReviewed] = useState(false);
   const [captureNotice, setCaptureNotice] = useState('');
   const historyRef = useRef(null);
@@ -476,6 +477,9 @@ function TrackerHarness() {
       : createElement(StatTrackerStartPanel, {
           nextGame,
           label: footballMode ? 'Football' : 'Basketball',
+          athleteName: 'Maya',
+          athleteAssignedStatIds: footballMode ? footballAthleteStatIds : undefined,
+          onAthleteAssignedStatIdsChange: footballMode ? setFootballAthleteStatIds : undefined,
           date,
           opponent,
           notes,
@@ -486,7 +490,7 @@ function TrackerHarness() {
           onNotesChange: setNotes,
           onStartGame: footballMode
             ? () => {
-                 persistActiveGame(createGameSession('football', { date, opponent, notes }));
+                 persistActiveGame(createGameSession('football', { date, opponent, notes, athleteAssignedStatIds: footballAthleteStatIds }));
                 setShowManualSetup(false);
               }
             : () => {},
@@ -880,8 +884,18 @@ async function runTrackerBrowserChecks(soccerOnly = false) {
     await waitFor(connection, page.sessionId, 'document.querySelector("[data-testid=\\"stat-tracker-upcoming-notice\\"]") !== null', Boolean);
     await connection.evaluate('document.querySelector("[data-testid=\\"button-start-manual-game\\"]")?.click()', page.sessionId);
     await waitFor(connection, page.sessionId, 'document.querySelector("#manual-game-setup") !== null', Boolean);
+    await connection.evaluate('document.querySelector("[data-testid=\\"tracker-setup-select-all-athlete-stats\\"]")?.click()', page.sessionId);
+    await waitFor(connection, page.sessionId, 'document.querySelector("[data-testid=\\"tracker-setup-assign-athlete-stat-touchdown\\"]")?.checked === true', Boolean);
     await connection.evaluate('document.querySelector("[data-testid=\\"button-confirm-start-game\\"]")?.click()', page.sessionId);
     await waitFor(connection, page.sessionId, 'document.querySelector("[data-testid=\\"live-tracker-layout\\"]") !== null', Boolean);
+    assert.equal(
+      await connection.evaluate<boolean>(
+        'JSON.parse(localStorage.getItem("stat-tracker-browser-active-game") || "null")?.athleteAssignedStatIds?.includes("touchdown") === true',
+        page.sessionId,
+      ),
+      true,
+      'football setup selections should be saved with the active game',
+    );
     await connection.evaluate(`(() => {
       const input = document.querySelector('[data-testid="input-stat-tracker-capture-photo"]');
       input?.focus();
@@ -1569,8 +1583,27 @@ async function runTrackerBrowserChecks(soccerOnly = false) {
       'opening a scheduled Event Card must not create or mark its game live',
     );
     await connection.evaluate('document.querySelector("[data-testid=\\"button-inline-start-game\\"]")?.click()', page.sessionId);
+    await waitFor(connection, page.sessionId, 'document.querySelector("[data-testid=\\"inline-football-athlete-stat-setup\\"]") !== null', Boolean);
+    assert.equal(
+      await connection.evaluate<boolean>(
+        'localStorage.getItem("leaguematrix-stat-tracker-active-game:inline-football-user") === null && document.querySelector("[data-testid=\\"game-on-inline-scoreboard\\"]") === null',
+        page.sessionId,
+      ),
+      true,
+      'football assignment setup must finish before the game becomes live',
+    );
+    await connection.evaluate('document.querySelector("[data-testid=\\"inline-inline-football-game-assign-athlete-stat-pass-reception\\"]")?.click(); document.querySelector("[data-testid=\\"inline-inline-football-game-assign-athlete-stat-touchdown\\"]")?.click()', page.sessionId);
+    await connection.evaluate('document.querySelector("[data-testid=\\"button-inline-confirm-football-setup-inline-football-game\\"]")?.click()', page.sessionId);
     await waitFor(connection, page.sessionId, 'document.querySelector("[data-testid=\\"game-on-inline-scoreboard\\"]") !== null', Boolean);
     await waitFor(connection, page.sessionId, 'document.querySelector("[data-testid=\\"card-inline-stat-pass-reception\\"]") !== null', Boolean);
+    assert.equal(
+      await connection.evaluate<boolean>(
+        'document.querySelector("[data-testid=\\"button-tap-stat-inline-football-game-pass-reception-athlete\\"]") !== null && document.querySelector("[data-testid=\\"button-tap-stat-inline-football-game-touchdown-athlete\\"]") !== null && document.querySelector("[data-testid=\\"button-tap-stat-inline-football-game-tackle-athlete\\"]") === null',
+        page.sessionId,
+      ),
+      true,
+      'only selected football stats should show athlete initials while every stat keeps its team button',
+    );
     assert.equal(
       await connection.evaluate<boolean>(
         '(() => { const pass = document.querySelector("[data-testid=\\"card-inline-stat-pass-reception\\"]"); const rush = document.querySelector("[data-testid=\\"card-inline-stat-rush-yard\\"]"); const interception = document.querySelector("[data-testid=\\"card-inline-stat-interception\\"]"); return pass?.textContent.includes("PASS/REC") && !/yds/i.test(pass?.textContent || "") && rush?.textContent.includes("RUSH") && !/yds/i.test(rush?.textContent || "") && interception?.textContent.includes("INT") && !document.querySelector("[data-testid=\\"card-inline-stat-pass-yard\\"]") && !document.querySelector("[data-testid=\\"card-inline-stat-reception\\"]"); })()',

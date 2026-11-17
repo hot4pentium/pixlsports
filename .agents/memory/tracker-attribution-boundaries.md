@@ -55,3 +55,14 @@ have contributed scoreboard points.
 **How to apply:** Version new scoring behavior, retain actual per-play point
 contributions for undo, and never backfill historical totals or migrate old
 outbox payloads just to enable the new rule.
+
+For new football games, choose athlete-assigned stats before tracking starts.
+Every stat remains available as a team tap; only selected stats get the athlete
+initial tap. A combined Pass/Rec selection covers both underlying stat events.
+
+**Why:** The user asked to combine team and athlete football tracking without
+switching modes, while selecting which stats belong to the athlete.
+
+**How to apply:** Save the selected IDs with the active game, show athlete tap
+controls only for those selections, and keep legacy games without selections
+compatible with their existing controls.

@@ -36,6 +36,7 @@ import {
   getTrackerFavoriteStorageKey,
   getFootballYardMetricId,
   getSportRule,
+  isAthleteStatAssigned,
   isTrackerRevisionConflict,
   migrateLegacyTrackerStorage,
   mergeTrackerData,
@@ -311,6 +312,24 @@ test('corrects an older final game without changing its event history and round 
   assert.deepEqual(restored.finalCorrection, corrected.finalCorrection);
   assert.deepEqual(restored.events, originalEvents);
   assert.equal(seasonTotals([restored], 'football').score, 21);
+});
+
+test('football athlete stat choices survive normalization and enable only selected player taps', () => {
+  const configured = createGameSession('football', {
+    opponent: 'Northside',
+    athleteAssignedStatIds: ['touchdown', 'pass-reception', 'unknown-stat'],
+  });
+  const restored = normalizeTrackerData({
+    version: 1,
+    games: [configured],
+  }).games[0]!;
+
+  assert.deepEqual(restored.athleteAssignedStatIds, ['touchdown', 'pass-reception']);
+  assert.equal(isAthleteStatAssigned(restored, 'touchdown'), true);
+  assert.equal(isAthleteStatAssigned(restored, 'pass-yard'), true);
+  assert.equal(isAthleteStatAssigned(restored, 'reception'), true);
+  assert.equal(isAthleteStatAssigned(restored, 'tackle'), false);
+  assert.equal(isAthleteStatAssigned(createGameSession('football', {}), 'tackle'), true, 'legacy games retain their existing athlete tap access');
 });
 
 test('final correction rejects nonfinal games, invalid stats, athlete overages, and incoherent scores', () => {

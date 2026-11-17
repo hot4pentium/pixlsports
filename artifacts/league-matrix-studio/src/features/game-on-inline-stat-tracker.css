@@ -439,6 +439,16 @@
 .game-on-quick-tracker__message--error,
 .game-on-quick-tracker__save-warning { color: #9b3025; }
 
+.game-on-quick-tracker__football-setup {
+  color: #17467b;
+}
+
+.game-on-quick-tracker__football-setup-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
 .game-on-quick-tracker__save-warning,
 .game-on-quick-tracker__save-note {
   margin: 0;
@@ -460,5 +470,6 @@
   .game-on-quick-tracker__score-value { font-size: 36px; }
   .game-on-quick-tracker__score-actions button { width: 36px; height: 36px; }
   .game-on-quick-tracker__game-actions,
-  .game-on-quick-tracker__game-confirmation-actions { grid-template-columns: 1fr; }
+  .game-on-quick-tracker__game-confirmation-actions,
+  .game-on-quick-tracker__football-setup-actions { grid-template-columns: 1fr; }
 }
