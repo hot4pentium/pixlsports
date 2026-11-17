@@ -22,6 +22,7 @@ struct NativeEventTrackerView: View {
     @State private var recordScore = false
     @State private var outcome = ""
     @State private var accessDate = Date()
+    @State private var statHapticTrigger = 0
 
     init(event: AthleteFanEvent, teamName: String, athleteName: String, clerk: Clerk,
          model: NativeEventToolModel? = nil, embedded: Bool = false, compact: Bool = false,
@@ -52,6 +53,7 @@ struct NativeEventTrackerView: View {
         }
         .eventToolNavigationTitle("Track Stats", embedded: embedded)
         .tint(NativeEventToolColors.trackStats)
+        .sensoryFeedback(.impact(weight: .light), trigger: statHapticTrigger)
         .onReceive(Timer.publish(every: 1, on: .main, in: .common).autoconnect()) { date in
             if access(at: date) != access(at: accessDate) { accessDate = date }
         }
@@ -68,6 +70,15 @@ struct NativeEventTrackerView: View {
                 if !embedded { dismiss() }
             }
         }
+    }
+
+    private func recordStat(_ statID: String) async {
+        let previousEventCount = model.displayedGame?.events.count ?? 0
+        await model.save("stat", clerk: clerk, statID: statID,
+                         athlete: attribution == "athlete", opponent: opponentPossession, yards: yards)
+        guard let savedGame = model.displayedGame,
+              savedGame.events.count > previousEventCount else { return }
+        statHapticTrigger += 1
     }
 
     private var trackingAccess: NativeEventTrackingAccess { access(at: max(accessDate, Date())) }
@@ -179,8 +190,7 @@ struct NativeEventTrackerView: View {
                     ForEach(Array(workspace.rules.stats.prefix(compact ? 4 : workspace.rules.stats.count))) { stat in
                         Button {
                             Task {
-                                await model.save("stat", clerk: clerk, statID: stat.id,
-                                                 athlete: attribution == "athlete", opponent: opponentPossession, yards: yards)
+                                await recordStat(stat.id)
                             }
                         } label: {
                             statTileLabel(stat.label, game: game, statID: stat.id)
