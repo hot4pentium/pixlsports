@@ -612,3 +612,17 @@ mtime_ms = 1793845064428
 storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:6b4151d5-4982-4a9f-b19b-ec59a135e9a9/db7bea2c-0dc5-4ed5-a0fe-a98a84d79d9d/644c78a8-22d8-4edb-92e3-498c889e10c1"
 storage_version_token = "1793845068402046"
 content_type = "application/octet-stream"
+
+[[outputs]]
+id = "44kRjDXFdEEpkJn5xW6xH"
+uri = "file://generated-artifacts/pixl-sports-app-operations.pdf"
+type = "pdf"
+title = "PIXL Sports — How the App Works"
+description = "A four-page, plain-language guide to the family workflow, Event Cards, stats, Live Taps, HYPE Cards, iPhone app, sharing controls, privacy, and release process."
+logical_id = "31bf7ad0-4657-4cc2-9123-e65f0f6e62f1"
+content_hash = "sha256:f2aad61f2c55d7b1424869fe034b0d571412dd9b873325f7a02785db8253a02b"
+size = 102301
+mtime_ms = 1796005878710
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:6b4151d5-4982-4a9f-b19b-ec59a135e9a9/31bf7ad0-4657-4cc2-9123-e65f0f6e62f1/be3ace44-4f02-45c7-82e4-c1972aa91836"
+storage_version_token = "1796005903488248"
+content_type = "application/pdf"
