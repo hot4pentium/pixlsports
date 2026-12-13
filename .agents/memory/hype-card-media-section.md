@@ -7,4 +7,4 @@ The HYPE Card uses one **Media** section for both photos and video. The free tie
 
 **Why:** The user wants a simpler alternative to a full Videos tab and wants photos and video to live together. “Highlight video” can imply a montage, so avoid promising multiple edited clips.
 
-**How to apply:** Show photos before the single video clip. Keep one active video slot within Media and use clear copy such as “One video clip. Replace it anytime.” Do not add video-editing or montage features unless the user asks.
+**How to apply:** On Player Showcase, place the Media upload area directly below Edit Athlete Details; users reach it by opening the HYPE Card from the dashboard. Show photos before the single video clip. Keep one active video slot within Media and use clear copy such as “One video clip. Replace it anytime.” Do not add video-editing or montage features unless the user asks.
