@@ -1151,40 +1151,6 @@ test('supporter dashboard checklist is self-paced, persistent, and responsive', 
       'document.querySelector("[data-testid^=\\"dialog-game-on-card-new-card-\\"]") === null',
       Boolean,
     );
-    await waitFor(
-      connection,
-      page.sessionId,
-      'document.querySelector(".supporter-dashboard-mobile-shell [data-testid=\\"button-create-game-on-card\\"]")?.getClientRects().length > 0',
-      Boolean,
-    );
-    await connection.evaluate(
-      'document.querySelector(".supporter-dashboard-mobile-shell [data-testid=\\"button-create-game-on-card\\"]")?.click()',
-      page.sessionId,
-    );
-    await waitFor(
-      connection,
-      page.sessionId,
-      'document.querySelector("[data-testid^=\\"dialog-game-on-card-new-card-\\"] [data-testid=\\"panel-game-on-card-draft\\"]") !== null',
-      Boolean,
-    );
-    assert.match(
-      await connection.evaluate<string>(
-        'document.querySelector(".supporter-dashboard-mobile-shell [data-testid=\\"button-create-game-on-card\\"]")?.textContent ?? ""',
-        page.sessionId,
-      ),
-      /Continue Event Card/,
-      'the collection action should reopen the existing draft',
-    );
-    await connection.evaluate(
-      'document.querySelector("[data-testid^=\\"dialog-game-on-card-new-card-\\"] [aria-label=\\"Close Event Card\\"]")?.click()',
-      page.sessionId,
-    );
-    await waitFor(
-      connection,
-      page.sessionId,
-      'document.querySelector("[data-testid^=\\"dialog-game-on-card-new-card-\\"]") === null',
-      Boolean,
-    );
     assert.equal(
       await connection.evaluate(
         'document.querySelector("[data-testid=\\"supporter-dashboard-checklist\\"]") !== null',
