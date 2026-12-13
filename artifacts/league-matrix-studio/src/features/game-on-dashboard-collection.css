@@ -122,6 +122,28 @@
 .game-on-collection__create:active { transform: translateY(2px); box-shadow: 0 2px 0 rgba(3, 20, 48, .3); }
 .game-on-collection__create:disabled { cursor: not-allowed; opacity: .6; transform: none; }
 
+.game-on-collection__header-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 14px;
+}
+.game-on-collection__view-all {
+  display: inline-flex;
+  min-height: 42px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  color: #c4f579;
+  font: 800 11px/1.2 'DM Sans', var(--app-font-sans), sans-serif;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.game-on-collection__view-all:hover { color: #e1ffad; text-decoration: underline; text-underline-offset: 4px; }
+
 .game-on-collection__toolbar {
   display: flex;
   flex-wrap: wrap;
@@ -1250,9 +1272,13 @@
   .game-on-collection__header .game-on-collection__eyebrow { grid-column: 1 / -1; grid-row: 1; margin: 0; }
   .game-on-collection__header .game-on-collection__title { grid-column: 1; grid-row: 2; font-size: clamp(26px, 7vw, 36px); }
   .game-on-collection__header .game-on-collection__intro { grid-column: 1 / -1; grid-row: 3; margin: 0; }
-  .game-on-collection__create {
+  .game-on-collection__header-actions {
     grid-column: 2;
     grid-row: 2;
+    align-self: center;
+    align-items: center;
+  }
+  .game-on-collection__create {
     justify-self: end;
     min-width: 0;
     min-height: 44px;
@@ -1262,6 +1288,13 @@
     white-space: normal;
   }
   .game-on-collection__create svg { flex-shrink: 0; width: 16px; height: 16px; }
+  .game-on-collection__view-all {
+    grid-column: 1 / -1;
+    grid-row: 4;
+    min-height: 25px;
+    justify-self: end;
+    font-size: 9px;
+  }
   .game-on-collection__grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
   .game-on-collection__grid .game-on-collection__card { max-width: none; }
   .game-on-collection__grid .game-on-collection__card:not(.game-on-collection__card--selected) .game-on-collection__summary { padding: 7px; }

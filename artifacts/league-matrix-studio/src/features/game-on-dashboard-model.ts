@@ -77,6 +77,21 @@ export function sortGameOnCardsByDate<T extends { date: string; time: string }>(
   return [...cards].sort((a, b) => calendarKey(a.date, a.time).localeCompare(calendarKey(b.date, b.time)));
 }
 
+export function getRecentGameOnCards<T extends { date: string; time: string; isUnsavedDraft?: boolean }>(
+  cards: readonly T[],
+  limit = 3,
+): T[] {
+  const boundedLimit = Number.isFinite(limit) ? Math.max(0, Math.floor(limit)) : 3;
+  const drafts = cards.filter((card) => card.isUnsavedDraft);
+  const dated = cards.filter((card) => !card.isUnsavedDraft && card.date.trim());
+  const undated = cards.filter((card) => !card.isUnsavedDraft && !card.date.trim());
+  return [
+    ...drafts,
+    ...sortGameOnCardsByDate(dated).reverse(),
+    ...undated,
+  ].slice(0, boundedLimit);
+}
+
 export function getFeaturedGameOnCardId(
   cards: readonly Pick<GameOnDashboardEntry, 'id' | 'date' | 'time' | 'timezone' | 'type' | 'status'>[],
   now = new Date(),

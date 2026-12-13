@@ -181,6 +181,7 @@ export interface SupporterScheduleOption {
 export interface SupporterDashboardViewProps {
   profile: SupporterProfile;
   userId?: string | null;
+  eventsOnly?: boolean;
   showDashboardChecklist?: boolean;
   dashboardChecklistCheckedItemIds?: DashboardChecklistItemId[];
   onSaveDashboardChecklistProgress?: (checkedItemIds: DashboardChecklistItemId[]) => Promise<void>;
@@ -282,6 +283,7 @@ const stageCopy: Record<SupporterGameStage, {
 export function SupporterDashboardView({
   profile,
   userId,
+  eventsOnly = false,
   showDashboardChecklist = false,
   dashboardChecklistCheckedItemIds = [],
   onSaveDashboardChecklistProgress,
@@ -1228,6 +1230,82 @@ export function SupporterDashboardView({
       : renderGameOnEventMessageBoard('mobile')
   );
 
+  const renderEventCardCollection = (variant: 'mobile' | 'desktop', preview = false) => (
+    <GameOnDashboardCollection
+      cards={collectionCards}
+      previewLimit={preview ? 3 : undefined}
+      viewAllHref={preview ? '/studio/events' : undefined}
+      hypeCardShareToken={savedFanCard && !savedFanCard.paused && savedFanCard.showHypeCard && Date.parse(savedFanCard.seasonEndsAt) > currentTime.getTime() ? savedFanCard.inviteToken : undefined}
+      hypeCardManageHref={savedFanCard ? `/player/${savedFanCard.inviteToken}/manage` : '/studio/athlete-page'}
+      onCreate={openCardWorkspace}
+      createLabel={newCardDraft ? 'Continue Event Card' : undefined}
+      onOpen={selectCard}
+      onCancelDraft={cancelCardDraft}
+      onDeleteCard={deleteGameOnCard}
+      selectedId={newCardDraft?.editing ? newCardDraft.id : cardSelection?.id}
+      isActiveShell={variant === 'desktop' ? isDesktopDashboard : !isDesktopDashboard}
+      featuredCardId={featuredCardId}
+      renderSelectedCard={variant === 'desktop' ? renderDesktopSelectedGameOnCard : renderMobileSelectedGameOnCard}
+      statTrackerUserId={userId}
+      prepUserId={prepUserId ?? userId}
+      statTrackerSport={profile.sport}
+      statTrackerAthleteName={profile.athleteName}
+      statTrackerTeamName={profile.teamName}
+      onCompleteScheduledGame={onCompleteScheduledGame}
+    />
+  );
+
+  const renderEventsOnlyPage = (variant: 'mobile' | 'desktop') => {
+    const mobile = variant === 'mobile';
+    return (
+      <div
+        className={mobile
+          ? 'supporter-dashboard-mobile-shell pixl-locker-dashboard relative z-0 min-h-dvh w-full pixl-dashboard-mobile flex-col'
+          : 'supporter-dashboard-desktop-shell pixl-locker-dashboard w-full'}
+        data-testid={mobile ? 'supporter-events-mobile-page' : 'supporter-events-desktop-page'}
+      >
+        {mobile && (
+          <header className="mx-4 mt-3 flex min-h-[72px] shrink-0 items-center justify-between rounded-2xl border border-white/10 bg-[#0B1F3A] px-4 py-2 shadow-[0_14px_32px_rgba(3,17,36,.22)]">
+            <Link href="/studio" aria-label="Return to Supporter Hub" data-testid="link-events-mobile-logo-home">
+              <img src={`${basePath}/pixlsports-logo.png`} alt="Pixl Sports" className="h-6 w-auto object-contain" />
+            </Link>
+            <Link
+              href={supporterToolRoutes.profile}
+              className="grid h-11 w-11 place-items-center overflow-hidden rounded-full border border-black/10 bg-slate-200 text-lg font-bold text-slate-700"
+              aria-label="Supporter profile"
+              data-testid="btn-events-mobile-open-profile"
+            >
+              {profile.displayName ? profile.displayName.charAt(0).toUpperCase() : 'S'}
+            </Link>
+          </header>
+        )}
+        <main className={mobile
+          ? 'flex flex-1 flex-col gap-6 px-4 py-6'
+          : 'pixl-dashboard pixl-locker-content mx-auto w-full max-w-[1400px] px-5 py-8 sm:px-8'}>
+          <h1 className="sr-only">Event Cards</h1>
+          <Link
+            href="/studio"
+            className="inline-flex min-h-10 w-fit items-center gap-2 text-xs font-bold uppercase tracking-widest text-[#b8f45c] hover:text-white"
+            data-testid={mobile ? 'link-events-mobile-back' : 'link-events-desktop-back'}
+          >
+            <ArrowLeft size={15} aria-hidden="true" /> Supporter Hub
+          </Link>
+          {renderEventCardCollection(variant)}
+          {selectionSyncError && <p role="status" className="text-sm text-red-700" data-testid="active-game-sync-error">Your game is saved on this device, but could not sync to your account.</p>}
+          {ownedGameOnCardsQuery.isError && userId && (
+            <p role="alert" className="text-sm text-red-700">Published cards could not be refreshed. Showing cards saved on this device.</p>
+          )}
+        </main>
+        {mobile && (
+          <footer className="mx-4 mt-8 flex items-center justify-center gap-6 border-t border-[#12213A]/15 pt-5 pb-8 text-xs font-bold uppercase tracking-wider text-[#334969]">
+            <Link href="/help" data-testid="link-events-mobile-footer-help">Help / FAQ</Link>
+            <Link href="/privacy" data-testid="link-events-mobile-footer-privacy">Privacy</Link>
+          </footer>
+        )}
+      </div>
+    );
+  };
+
   const ownerDayEventRows = visibleEventDayReminders.flatMap((reminder) => (
     reminder.events.map((event) => ({
       ...event,
@@ -1244,6 +1322,15 @@ export function SupporterDashboardView({
   const ownerNotifyHref = firstOwnerDayEvent
     ? `${ownerManageHref}?shareToken=${encodeURIComponent(firstOwnerDayEvent.shareToken)}#owner-notify-followers`
     : '';
+
+  if (eventsOnly) {
+    return (
+      <>
+        {renderEventsOnlyPage('mobile')}
+        {renderEventsOnlyPage('desktop')}
+      </>
+    );
+  }
 
   return (
     <>
@@ -1409,26 +1496,7 @@ export function SupporterDashboardView({
             {renderGameOnEventContent('mobile')}
           </SupporterGameOnSummary>
           <div id="event-cards-mobile" className="scroll-mt-20" />
-          <GameOnDashboardCollection
-            cards={collectionCards}
-            hypeCardShareToken={savedFanCard && !savedFanCard.paused && savedFanCard.showHypeCard && Date.parse(savedFanCard.seasonEndsAt) > currentTime.getTime() ? savedFanCard.inviteToken : undefined}
-            hypeCardManageHref={savedFanCard ? `/player/${savedFanCard.inviteToken}/manage` : '/studio/athlete-page'}
-            onCreate={openCardWorkspace}
-            createLabel={newCardDraft ? 'Continue Event Card' : undefined}
-            onOpen={selectCard}
-            onCancelDraft={cancelCardDraft}
-            onDeleteCard={deleteGameOnCard}
-            selectedId={newCardDraft?.editing ? newCardDraft.id : cardSelection?.id}
-            isActiveShell={!isDesktopDashboard}
-            featuredCardId={featuredCardId}
-            renderSelectedCard={renderMobileSelectedGameOnCard}
-            statTrackerUserId={userId}
-            prepUserId={prepUserId ?? userId}
-            statTrackerSport={profile.sport}
-            statTrackerAthleteName={profile.athleteName}
-            statTrackerTeamName={profile.teamName}
-            onCompleteScheduledGame={onCompleteScheduledGame}
-          />
+          {renderEventCardCollection('mobile', true)}
           {selectionSyncError && <p role="status" className="text-sm text-red-700" data-testid="active-game-sync-error">Your game is saved on this device, but could not sync to your account.</p>}
           {ownedGameOnCardsQuery.isError && userId && (
             <p role="alert" className="text-sm text-red-700">Published cards could not be refreshed. Showing cards saved on this device.</p>
@@ -1567,26 +1635,7 @@ export function SupporterDashboardView({
         </div>
       </div>
       <div id="event-cards-desktop" className="dashboard-event-cards-row scroll-mt-6">
-        <GameOnDashboardCollection
-          cards={collectionCards}
-          hypeCardShareToken={savedFanCard && !savedFanCard.paused && savedFanCard.showHypeCard && Date.parse(savedFanCard.seasonEndsAt) > currentTime.getTime() ? savedFanCard.inviteToken : undefined}
-          hypeCardManageHref={savedFanCard ? `/player/${savedFanCard.inviteToken}/manage` : '/studio/athlete-page'}
-          onCreate={openCardWorkspace}
-          createLabel={newCardDraft ? 'Continue Event Card' : undefined}
-          onOpen={selectCard}
-          onCancelDraft={cancelCardDraft}
-          onDeleteCard={deleteGameOnCard}
-          selectedId={newCardDraft?.editing ? newCardDraft.id : cardSelection?.id}
-          isActiveShell={isDesktopDashboard}
-          featuredCardId={featuredCardId}
-          renderSelectedCard={renderDesktopSelectedGameOnCard}
-          statTrackerUserId={userId}
-          prepUserId={prepUserId ?? userId}
-          statTrackerSport={profile.sport}
-          statTrackerAthleteName={profile.athleteName}
-          statTrackerTeamName={profile.teamName}
-          onCompleteScheduledGame={onCompleteScheduledGame}
-        />
+        {renderEventCardCollection('desktop', true)}
       </div>
       {selectionSyncError && <p role="status" className="text-sm text-red-300" data-testid="active-game-sync-error">Your game is saved on this device, but could not sync to your account.</p>}
       {ownedGameOnCardsQuery.isError && userId && (

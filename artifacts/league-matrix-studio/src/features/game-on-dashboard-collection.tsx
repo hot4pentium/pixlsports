@@ -9,7 +9,7 @@ import { buildWorkspaceToolHref } from './workspace-context';
 import { shareGameOnCardPublicLink, sharePublicCardLink } from './game-on-card-links';
 import { athleteFanCardUrl } from './athlete-fan-card-url';
 import { GAME_ON_COLLECTION_ID } from './game-on-navigation';
-import { getSuggestedGameOnAction } from './game-on-dashboard-model';
+import { getRecentGameOnCards, getSuggestedGameOnAction } from './game-on-dashboard-model';
 import { GameOnInlinePrepChecklist } from './game-on-inline-prep-checklist';
 import { EventCardLiveTaps } from './event-card-live-taps';
 import { EventCardRecordMoments } from './event-card-record-moments';
@@ -56,6 +56,8 @@ type GameOnDashboardCollectionProps = {
   hypeCardShareToken?: string;
   hypeCardManageHref?: string;
   cards: DashboardGameOnCard[];
+  previewLimit?: number;
+  viewAllHref?: string;
   onCreate: () => void;
   createLabel?: string;
   createDisabled?: boolean;
@@ -646,6 +648,8 @@ function CollectionCard({ card, hypeCardShareToken, hypeCardManageHref, onOpen, 
 
 export function GameOnDashboardCollection({
   cards,
+  previewLimit,
+  viewAllHref,
   hypeCardShareToken,
   hypeCardManageHref,
   onCreate,
@@ -689,11 +693,13 @@ export function GameOnDashboardCollection({
     }
   }, []);
   const searchTerms = normalizeSearchText(searchQuery).split(' ').filter(Boolean);
+  const previewMode = previewLimit !== undefined;
+  const displayCards = previewMode ? getRecentGameOnCards(cards, previewLimit) : cards;
   const matchesSearch = (card: DashboardGameOnCard) => {
     const cardSearchText = getCardSearchText(card);
     return searchTerms.every((term) => cardSearchText.includes(term));
   };
-  const visibleCards = cards.filter(matchesSearch);
+  const visibleCards = displayCards.filter(matchesSearch);
   const hasSearchQuery = searchTerms.length > 0;
   const selectedCard = cards.find((card) => card.id === selectedId);
   const dialogOpen = Boolean(isActiveShell && selectedCard);
@@ -817,18 +823,29 @@ export function GameOnDashboardCollection({
           <div className="game-on-collection__header-copy">
             <p className="game-on-collection__eyebrow"><span className="game-on-collection__eyebrow-line" aria-hidden="true" /> Your season, one card at a time</p>
             <h2 className="game-on-collection__title" id={labelId}>Event Cards</h2>
-            <p className="game-on-collection__intro">Everything for the next game or practice, right where you need it.</p>
+            <p className="game-on-collection__intro">
+              {previewMode
+                ? 'A quick look at your latest events. Open the full list to find every card.'
+                : 'Review every game and practice, past and upcoming.'}
+            </p>
           </div>
-          <button
-            type="button"
-            className="game-on-collection__create"
-            onClick={onCreate}
-            disabled={createDisabled}
-            title={createDisabled ? 'Finish or cancel your current draft before adding another.' : undefined}
-            data-testid="button-create-game-on-card"
-          >
-            <Plus size={19} strokeWidth={2.5} aria-hidden="true" /> <span>{createLabel ?? 'Add an Event Card'}</span>
-          </button>
+          <div className="game-on-collection__header-actions">
+            <button
+              type="button"
+              className="game-on-collection__create"
+              onClick={onCreate}
+              disabled={createDisabled}
+              title={createDisabled ? 'Finish or cancel your current draft before adding another.' : undefined}
+              data-testid="button-create-game-on-card"
+            >
+              <Plus size={19} strokeWidth={2.5} aria-hidden="true" /> <span>{createLabel ?? 'Add an Event Card'}</span>
+            </button>
+          </div>
+          {viewAllHref && (
+            <Link href={viewAllHref} className="game-on-collection__view-all" data-testid="link-view-all-game-on-cards">
+              View all Event Cards <ArrowRight size={15} aria-hidden="true" />
+            </Link>
+          )}
         </div>
 
         {cards.length === 0 && (
@@ -905,7 +922,7 @@ export function GameOnDashboardCollection({
               data-testid="grid-game-on-cards"
               hidden={visibleCards.length === 0}
             >
-              {cards.map((card) => (
+              {(previewMode ? displayCards : cards).map((card) => (
                 <CollectionCard
                   key={card.layoutId ?? card.id}
                   hypeCardShareToken={hypeCardShareToken}

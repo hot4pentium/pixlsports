@@ -1338,7 +1338,7 @@ function FanBaseStudioPage() {
   return <StudioLayout><SupporterFanBasePage key={user.id} userId={user.id} profile={supporterProfileFromUser(user)} /></StudioLayout>;
 }
 
-function SupporterStudio() {
+function SupporterStudio({ eventsOnly = false }: { eventsOnly?: boolean }) {
   const { user, isSignedIn } = useUser();
   const { signOut } = useClerk();
   const profile = supporterProfileFromUser(user);
@@ -1434,6 +1434,7 @@ function SupporterStudio() {
           key={user?.id}
           profile={profile}
           userId={user?.id}
+          eventsOnly={eventsOnly}
           showDashboardChecklist={dashboardChecklistPending && Boolean(
             accountAccessQuery.isSuccess
             && cloudProjectsQuery.isSuccess
@@ -3935,6 +3936,7 @@ export function RoleSelectionPage() {
 
 function StudioPortal() {
   const { user, isLoaded, isSignedIn } = useUser();
+  const [location] = useLocation();
 
   return (
     <StudioRoleBoundary
@@ -3943,7 +3945,7 @@ function StudioPortal() {
       isSignedIn={Boolean(isSignedIn)}
       loading={<RouteLoadingState />}
       signedOut={<Redirect to="/sign-in" />}
-      supporter={<SupporterStudio />}
+      supporter={<SupporterStudio eventsOnly={location === '/studio/events'} />}
     />
   );
 }
@@ -4276,6 +4278,7 @@ function ApplicationRoutes() {
               <Route path="/studio/admin" component={() => <StudioLayout><AdminConsolePage /></StudioLayout>} />
                 <Route path="/studio/athlete-page"><ProtectedEditor kind="hype"><AthleteInviteManager /></ProtectedEditor></Route>
                <Route path="/studio/hype-card/:id?"><ProtectedEditor kind="hype"><HypeCardEditor /></ProtectedEditor></Route>
+              <Route path="/studio/events" component={StudioPortal} />
               <Route path="/studio" component={StudioPortal} />
                 <Route path="/studio/schedule/:id?" component={() => <RetiredSchedulePage />} />
               <Route path="/studio/stat-tracker"><ProtectedEditor kind="stat-tracker"><StatTrackerPage /></ProtectedEditor></Route>

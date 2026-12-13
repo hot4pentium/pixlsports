@@ -1,11 +1,27 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { buildGameOnDashboardEntries, getFeaturedGameOnCardId, getNextGameOnDashboardEntry, getRecentlyCompletedGameOnCard, getSuggestedGameOnAction, sortGameOnCardsByDate, type GameOnDashboardEvent } from './game-on-dashboard-model';
+import { buildGameOnDashboardEntries, getFeaturedGameOnCardId, getNextGameOnDashboardEntry, getRecentGameOnCards, getRecentlyCompletedGameOnCard, getSuggestedGameOnAction, sortGameOnCardsByDate, type GameOnDashboardEvent } from './game-on-dashboard-model';
 
 const now = new Date('2026-09-24T12:00:00');
 const event = (id: string, type: GameOnDashboardEvent['type'], date: string): GameOnDashboardEvent => ({
   id, type, date, time: '10:00', location: 'North Field', opponent: 'Ravens', status: 'upcoming',
+});
+
+test('the dashboard Event Card preview keeps drafts visible and then shows the latest event dates', () => {
+  const cards = [
+    { id: 'older', date: '2026-11-01', time: '10:00' },
+    { id: 'latest', date: '2026-11-08', time: '10:00' },
+    { id: 'draft', date: '', time: '', isUnsavedDraft: true },
+    { id: 'middle', date: '2026-11-04', time: '10:00' },
+    { id: 'undated', date: '', time: '' },
+  ];
+
+  assert.deepEqual(
+    getRecentGameOnCards(cards, 3).map((card) => card.id),
+    ['draft', 'latest', 'middle'],
+  );
+  assert.equal(getRecentGameOnCards(cards, 0).length, 0);
 });
 
 test('recently ended games remain available for sharing ahead of the next event', () => {

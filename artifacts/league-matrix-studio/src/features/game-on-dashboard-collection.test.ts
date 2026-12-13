@@ -70,6 +70,22 @@ test('new Event Card drafts show the form without the card preview', () => {
   assert.match(editor, /\{!embedded && \(\s*<p className="mt-3 flex items-start gap-2/);
 });
 
+test('the dashboard previews three recent Event Cards and links to the full list page', () => {
+  assert.match(component, /previewLimit\?: number/);
+  assert.match(component, /viewAllHref\?: string/);
+  assert.match(component, /getRecentGameOnCards\(cards, previewLimit\)/);
+  assert.match(component, /View all Event Cards/);
+  assert.match(component, /data-testid="link-view-all-game-on-cards"/);
+
+  const dashboard = readFileSync(new URL('./supporter-dashboard.tsx', import.meta.url), 'utf8');
+  assert.match(dashboard, /previewLimit=\{preview \? 3 : undefined\}/);
+  assert.match(dashboard, /viewAllHref=\{preview \? '\/studio\/events' : undefined\}/);
+  assert.match(dashboard, /if \(eventsOnly\) \{\s*return \(/);
+
+  const app = readFileSync(new URL('../App.tsx', import.meta.url), 'utf8');
+  assert.match(app, /<Route path="\/studio\/events" component=\{StudioPortal\} \/>/);
+});
+
 test('unselected Stat Tracker and Share actions stay neutral while an open tracker remains distinct', () => {
   for (const action of ['tracker', 'share']) {
     const rule = styles.match(new RegExp(`\\.game-on-collection__actions \\.game-on-collection__action--${action} \\{([^}]*)\\}`))?.[1];
