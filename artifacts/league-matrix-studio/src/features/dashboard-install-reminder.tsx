@@ -47,7 +47,7 @@ export function DashboardInstallReminder({
         data-testid={`button-dashboard-install-${variant}`}
       >
         <Smartphone size={16} strokeWidth={2} aria-hidden="true" />
-        <span>{action === 'install' ? 'Install app' : 'How to install'}</span>
+        <span>{action === 'install' ? 'Install app' : 'Add to your homescreen'}</span>
       </button>
     </aside>
   );

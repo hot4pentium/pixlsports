@@ -1855,7 +1855,7 @@ test('desktop dashboard shows stat trends while mobile keeps the Event Card grap
       connection,
       page.sessionId,
       'document.querySelector(\'[data-testid="button-dashboard-install-mobile"]\')?.textContent ?? ""',
-      (text) => text.includes('How to install'),
+      (text) => text.includes('Add to your homescreen'),
     );
     const dismissedEvent = await connection.evaluate<boolean>(`window.__installAnalyticsEvents.some(({ name, data }) =>
       name === 'app_install_prompt_outcome'

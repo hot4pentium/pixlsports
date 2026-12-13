@@ -29,6 +29,7 @@ test('dashboard reminder presents a standalone install action', () => {
 test('dashboard reminder exposes the instructions dialog state accessibly', () => {
   const markup = renderReminder({ showInstructions: true });
 
+  assert.match(markup, /Add to your homescreen/);
   assert.match(markup, /aria-expanded="true"/);
   assert.match(markup, /aria-controls="dashboard-install-instructions-dialog"/);
   assert.doesNotMatch(markup, /tap Share, choose Add to Home Screen, then tap Add/);

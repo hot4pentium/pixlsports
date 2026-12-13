@@ -420,7 +420,7 @@ export function SupporterDashboardChecklist({
                     aria-expanded={installInstructionsOpen}
                     data-testid="dashboard-checklist-action-install"
                   >
-                    {installAction === 'install' ? 'Install app' : 'How to install'}
+                    {installAction === 'install' ? 'Install app' : 'Add to your homescreen'}
                     <ArrowUpRight size={14} aria-hidden="true" />
                   </button>
                 ))}
