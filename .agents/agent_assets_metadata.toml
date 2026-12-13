@@ -626,3 +626,17 @@ mtime_ms = 1796005878710
 storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:6b4151d5-4982-4a9f-b19b-ec59a135e9a9/31bf7ad0-4657-4cc2-9123-e65f0f6e62f1/be3ace44-4f02-45c7-82e4-c1972aa91836"
 storage_version_token = "1796005903488248"
 content_type = "application/pdf"
+
+[[outputs]]
+id = "cf-Tt_tqZgn-D-QH3rNGL"
+uri = "file://generated-artifacts/testflight-update-checklist.html"
+type = "html"
+title = "PIXL Sports — TestFlight Update Checklist"
+description = "Interactive, printable step-by-step checklist for publishing Replit changes, pulling to Xcode on your Mac, and releasing a new TestFlight build."
+logical_id = "8fd76309-c911-4c58-a1cf-15dfd200a9cd"
+content_hash = "sha256:cfd083fafa915054260b6fec7ee5b79a1ffdc7c71596551ce5a03b8fb204b06a"
+size = 12433
+mtime_ms = 1797194617015
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:6b4151d5-4982-4a9f-b19b-ec59a135e9a9/8fd76309-c911-4c58-a1cf-15dfd200a9cd/a6e9f1b1-2b36-4ae6-af50-589d223f41c1"
+storage_version_token = "1797194623899679"
+content_type = "text/html"
