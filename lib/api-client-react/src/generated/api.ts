@@ -38,6 +38,10 @@ import type {
   AdminSession,
   AdminSupportEmailReplyRejectionList,
   AdminSupportTicketList,
+  AthleteCardMediaConfirmInput,
+  AthleteCardMediaItem,
+  AthleteCardMediaUpload,
+  AthleteCardMediaUploadInput,
   AthleteEditorAccess,
   AthleteEditorCardAppearance,
   AthleteEditorInvitation,
@@ -8347,6 +8351,418 @@ export const useRemoveAthleteInvitePhoto = <TError = ErrorType<UnauthorizedRespo
         TContext
       > => {
       return useMutation(getRemoveAthleteInvitePhotoMutationOptions(options));
+    }
+
+export const getRequestAthleteCardMediaUploadUrlUrl = (inviteToken: string,) => {
+
+
+
+
+  return `/api/athlete-invites/${inviteToken}/media/upload-url`
+}
+
+/**
+ * @summary Request an owner-only HYPE Card Media upload
+ */
+export const requestAthleteCardMediaUploadUrl = async (inviteToken: string,
+    athleteCardMediaUploadInput: AthleteCardMediaUploadInput, options?: Parameters<typeof customFetch>[1]): Promise<AthleteCardMediaUpload> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AthleteCardMediaUpload>(getRequestAthleteCardMediaUploadUrlUrl(inviteToken),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(athleteCardMediaUploadInput)
+  }
+);}
+
+
+
+
+
+export const getRequestAthleteCardMediaUploadUrlMutationKey = () => ['requestAthleteCardMediaUploadUrl'] as const;
+
+export const getRequestAthleteCardMediaUploadUrlMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | void | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestAthleteCardMediaUploadUrl>>, TError,RequestAthleteCardMediaUploadUrlMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof requestAthleteCardMediaUploadUrl>>, TError,RequestAthleteCardMediaUploadUrlMutationVariables, TContext> => {
+
+const mutationKey = getRequestAthleteCardMediaUploadUrlMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof requestAthleteCardMediaUploadUrl>>, RequestAthleteCardMediaUploadUrlMutationVariables> = (props) => {
+          const {inviteToken,data} = props ?? {};
+
+          return  requestAthleteCardMediaUploadUrl(inviteToken,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RequestAthleteCardMediaUploadUrlMutationResult = NonNullable<Awaited<ReturnType<typeof requestAthleteCardMediaUploadUrl>>>
+    export type RequestAthleteCardMediaUploadUrlMutationBody = BodyType<AthleteCardMediaUploadInput>
+    export type RequestAthleteCardMediaUploadUrlMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | void | NotFoundResponse>
+    export type RequestAthleteCardMediaUploadUrlMutationVariables = {inviteToken: string;data: BodyType<AthleteCardMediaUploadInput>}
+
+    /**
+ * @summary Request an owner-only HYPE Card Media upload
+ */
+export const useRequestAthleteCardMediaUploadUrl = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | void | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestAthleteCardMediaUploadUrl>>, TError,RequestAthleteCardMediaUploadUrlMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof requestAthleteCardMediaUploadUrl>>,
+        TError,
+        RequestAthleteCardMediaUploadUrlMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRequestAthleteCardMediaUploadUrlMutationOptions(options));
+    }
+
+export const getConfirmAthleteCardMediaUrl = (inviteToken: string,) => {
+
+
+
+
+  return `/api/athlete-invites/${inviteToken}/media`
+}
+
+/**
+ * @summary Confirm a completed HYPE Card Media upload
+ */
+export const confirmAthleteCardMedia = async (inviteToken: string,
+    athleteCardMediaConfirmInput: AthleteCardMediaConfirmInput, options?: Parameters<typeof customFetch>[1]): Promise<AthleteCardMediaItem> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AthleteCardMediaItem>(getConfirmAthleteCardMediaUrl(inviteToken),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(athleteCardMediaConfirmInput)
+  }
+);}
+
+
+
+
+
+export const getConfirmAthleteCardMediaMutationKey = () => ['confirmAthleteCardMedia'] as const;
+
+export const getConfirmAthleteCardMediaMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | void | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmAthleteCardMedia>>, TError,ConfirmAthleteCardMediaMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof confirmAthleteCardMedia>>, TError,ConfirmAthleteCardMediaMutationVariables, TContext> => {
+
+const mutationKey = getConfirmAthleteCardMediaMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof confirmAthleteCardMedia>>, ConfirmAthleteCardMediaMutationVariables> = (props) => {
+          const {inviteToken,data} = props ?? {};
+
+          return  confirmAthleteCardMedia(inviteToken,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ConfirmAthleteCardMediaMutationResult = NonNullable<Awaited<ReturnType<typeof confirmAthleteCardMedia>>>
+    export type ConfirmAthleteCardMediaMutationBody = BodyType<AthleteCardMediaConfirmInput>
+    export type ConfirmAthleteCardMediaMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | void | NotFoundResponse>
+    export type ConfirmAthleteCardMediaMutationVariables = {inviteToken: string;data: BodyType<AthleteCardMediaConfirmInput>}
+
+    /**
+ * @summary Confirm a completed HYPE Card Media upload
+ */
+export const useConfirmAthleteCardMedia = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | void | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmAthleteCardMedia>>, TError,ConfirmAthleteCardMediaMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof confirmAthleteCardMedia>>,
+        TError,
+        ConfirmAthleteCardMediaMutationVariables,
+        TContext
+      > => {
+      return useMutation(getConfirmAthleteCardMediaMutationOptions(options));
+    }
+
+export const getCancelAthleteCardMediaUploadUrl = (inviteToken: string,
+    uploadClaimId: string,) => {
+
+
+
+
+  return `/api/athlete-invites/${inviteToken}/media/upload-claims/${uploadClaimId}`
+}
+
+/**
+ * @summary Cancel a pending HYPE Card Media upload
+ */
+export const cancelAthleteCardMediaUpload = async (inviteToken: string,
+    uploadClaimId: string, options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+  return customFetch<void>(getCancelAthleteCardMediaUploadUrl(inviteToken,uploadClaimId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getCancelAthleteCardMediaUploadMutationKey = () => ['cancelAthleteCardMediaUpload'] as const;
+
+export const getCancelAthleteCardMediaUploadMutationOptions = <TError = ErrorType<UnauthorizedResponse | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelAthleteCardMediaUpload>>, TError,CancelAthleteCardMediaUploadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof cancelAthleteCardMediaUpload>>, TError,CancelAthleteCardMediaUploadMutationVariables, TContext> => {
+
+const mutationKey = getCancelAthleteCardMediaUploadMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof cancelAthleteCardMediaUpload>>, CancelAthleteCardMediaUploadMutationVariables> = (props) => {
+          const {inviteToken,uploadClaimId} = props ?? {};
+
+          return  cancelAthleteCardMediaUpload(inviteToken,uploadClaimId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CancelAthleteCardMediaUploadMutationResult = NonNullable<Awaited<ReturnType<typeof cancelAthleteCardMediaUpload>>>
+
+    export type CancelAthleteCardMediaUploadMutationError = ErrorType<UnauthorizedResponse | NotFoundResponse>
+    export type CancelAthleteCardMediaUploadMutationVariables = {inviteToken: string;uploadClaimId: string}
+
+    /**
+ * @summary Cancel a pending HYPE Card Media upload
+ */
+export const useCancelAthleteCardMediaUpload = <TError = ErrorType<UnauthorizedResponse | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelAthleteCardMediaUpload>>, TError,CancelAthleteCardMediaUploadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof cancelAthleteCardMediaUpload>>,
+        TError,
+        CancelAthleteCardMediaUploadMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCancelAthleteCardMediaUploadMutationOptions(options));
+    }
+
+export const getServeAthleteCardMediaUrl = (inviteToken: string,
+    mediaId: string,) => {
+
+
+
+
+  return `/api/athlete-invites/${inviteToken}/media/${mediaId}`
+}
+
+/**
+ * @summary Serve a public or owner-visible HYPE Card Media item
+ */
+export const serveAthleteCardMedia = async (inviteToken: string,
+    mediaId: string, options?: Parameters<typeof customFetch>[1]): Promise<Blob> => {
+
+  return customFetch<Blob>(getServeAthleteCardMediaUrl(inviteToken,mediaId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getServeAthleteCardMediaQueryKey = (inviteToken: string,
+    mediaId: string,) => {
+    return [
+    `/api/athlete-invites/${inviteToken}/media/${mediaId}`
+    ] as const;
+    }
+
+
+export const getServeAthleteCardMediaQueryOptions = <TData = Awaited<ReturnType<typeof serveAthleteCardMedia>>, TError = ErrorType<NotFoundResponse>>(inviteToken: string,
+    mediaId: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof serveAthleteCardMedia>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getServeAthleteCardMediaQueryKey(inviteToken,mediaId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof serveAthleteCardMedia>>> = ({ signal }) => serveAthleteCardMedia(inviteToken,mediaId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: inviteToken !== null && inviteToken !== undefined && mediaId !== null && mediaId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof serveAthleteCardMedia>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ServeAthleteCardMediaQueryResult = NonNullable<Awaited<ReturnType<typeof serveAthleteCardMedia>>>
+export type ServeAthleteCardMediaQueryError = ErrorType<NotFoundResponse>
+
+
+/**
+ * @summary Serve a public or owner-visible HYPE Card Media item
+ */
+
+export function useServeAthleteCardMedia<TData = Awaited<ReturnType<typeof serveAthleteCardMedia>>, TError = ErrorType<NotFoundResponse>>(
+ inviteToken: string,
+    mediaId: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof serveAthleteCardMedia>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getServeAthleteCardMediaQueryOptions(inviteToken,mediaId,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getDeleteAthleteCardMediaUrl = (inviteToken: string,
+    mediaId: string,) => {
+
+
+
+
+  return `/api/athlete-invites/${inviteToken}/media/${mediaId}`
+}
+
+/**
+ * @summary Remove an owner-managed HYPE Card Media item
+ */
+export const deleteAthleteCardMedia = async (inviteToken: string,
+    mediaId: string, options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+  return customFetch<void>(getDeleteAthleteCardMediaUrl(inviteToken,mediaId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteAthleteCardMediaMutationKey = () => ['deleteAthleteCardMedia'] as const;
+
+export const getDeleteAthleteCardMediaMutationOptions = <TError = ErrorType<UnauthorizedResponse | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteAthleteCardMedia>>, TError,DeleteAthleteCardMediaMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteAthleteCardMedia>>, TError,DeleteAthleteCardMediaMutationVariables, TContext> => {
+
+const mutationKey = getDeleteAthleteCardMediaMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteAthleteCardMedia>>, DeleteAthleteCardMediaMutationVariables> = (props) => {
+          const {inviteToken,mediaId} = props ?? {};
+
+          return  deleteAthleteCardMedia(inviteToken,mediaId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteAthleteCardMediaMutationResult = NonNullable<Awaited<ReturnType<typeof deleteAthleteCardMedia>>>
+
+    export type DeleteAthleteCardMediaMutationError = ErrorType<UnauthorizedResponse | NotFoundResponse>
+    export type DeleteAthleteCardMediaMutationVariables = {inviteToken: string;mediaId: string}
+
+    /**
+ * @summary Remove an owner-managed HYPE Card Media item
+ */
+export const useDeleteAthleteCardMedia = <TError = ErrorType<UnauthorizedResponse | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteAthleteCardMedia>>, TError,DeleteAthleteCardMediaMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof deleteAthleteCardMedia>>,
+        TError,
+        DeleteAthleteCardMediaMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteAthleteCardMediaMutationOptions(options));
     }
 
 export const getServeAthleteInvitePhotoUrl = (inviteToken: string,) => {

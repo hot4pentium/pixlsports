@@ -8,6 +8,7 @@ const shareSource = readFileSync(new URL('./hype-card-share.tsx', import.meta.ur
 const exportSource = readFileSync(new URL('./hype-card-export.ts', import.meta.url), 'utf8');
 const thumbnailSource = readFileSync(new URL('./video-thumbnail.ts', import.meta.url), 'utf8');
 const editorSource = readFileSync(new URL('./hype-card.tsx', import.meta.url), 'utf8');
+const mediaManagerSource = readFileSync(new URL('./hype-card-media-manager.tsx', import.meta.url), 'utf8');
 
 test('preparation progress starts visibly and never moves backward between phases', () => {
   assert.equal(monotonicProgress(0, 0.01), 0.01);
@@ -51,9 +52,18 @@ test('hosted preparation activates one audio context before awaiting and passes 
 
   assert.ok(bootstrapPosition > preparationStart);
   assert.ok(firstAwaitPosition > bootstrapPosition, 'AudioContext.resume() must start before the first await');
-  assert.match(shareSource, /finally \{[\s\S]*?audioSession\.context\.close\(\)/);
-  assert.match(shareSource, /audioSession,\s*\n\s*\},\s*\n\s*\);/);
+  assert.match(shareSource, /finally \{[\s\S]*?audioSession\?\.context\.close\(\)/);
+  assert.match(shareSource, /\.\.\.\(audioSession \? \{ audioSession \} : \{\}\)/);
   assert.match(exportSource, /hasAudibleAudioSamples\(blob, signal, audioSession\)/);
+});
+
+test('HYPE Card Media accepts one 60-second clip with required audio and preserves the 15-second share default', () => {
+  assert.match(shareSource, /maxDurationSeconds \?\? 15/);
+  assert.match(shareSource, /expectedDuration > maxDurationSeconds \+ 0\.1/);
+  assert.match(mediaManagerSource, /MAX_VIDEO_DURATION_SECONDS = 60/);
+  assert.match(mediaManagerSource, /maxDurationSeconds: MAX_VIDEO_DURATION_SECONDS/);
+  assert.match(mediaManagerSource, /includeAudio: true/);
+  assert.match(mediaManagerSource, /requireAudio: true/);
 });
 
 test('published photo cards flatten Breakout into the shared image without exposing the private cutout', () => {

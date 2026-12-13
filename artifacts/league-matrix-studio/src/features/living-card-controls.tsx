@@ -13,7 +13,7 @@ type Props = {
   decorative?: boolean;
 };
 
-const labels: Record<PrimaryCardSide, string> = { front: 'Front', videos: 'Videos', stats: 'Stats', events: 'Events' };
+const labels: Record<PrimaryCardSide, string> = { front: 'Front', videos: 'Media', stats: 'Stats', events: 'Events' };
 
 function TabIcon({ side }: { side: PrimaryCardSide }) {
   if (side === 'front') return <RectangleVertical aria-hidden="true" />;

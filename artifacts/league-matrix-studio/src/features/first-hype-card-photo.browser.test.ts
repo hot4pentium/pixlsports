@@ -40,7 +40,7 @@ test('first-card creation directs photo uploads to Manage HYPE Card and does not
       for await (const chunk of req) chunks.push(Buffer.from(chunk));
       card = { ...JSON.parse(Buffer.concat(chunks).toString()), inviteToken: 'owner-boundary-test-token',
         photoUrl: null, photoRevision: null, cutoutUrl: null, events: [], stats: null,
-        latestHypeCard: null, latestVideo: null, videos: [], liveGame: null,
+        latestHypeCard: null, latestVideo: null, videos: [], mediaItems: [], liveGame: null,
         hypeCard: null, replies: [], scheduleEvents: [], liveScoreboard: null,
         updatedAt: new Date().toISOString(),
         liveTrackerShareToken: null, liveTaps: { active: false, gameId: null, cheers: [], seasonCheers: [] }, };

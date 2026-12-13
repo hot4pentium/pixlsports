@@ -271,10 +271,12 @@ test('the real HYPE Card flips paired 3D faces on the Y axis and respects reduce
   assert.match(livingCardStyles, /@supports not \(transform-style: preserve-3d\)/);
 });
 
-test('the HYPE Card Videos side uses only supplied public videos with a native empty state', () => {
+test('the HYPE Card Media side shows gallery photos before one featured clip', () => {
   assert.match(livingCardSource, /face === 'videos'/);
-  assert.match(livingCardSource, /invite\.videos\.map/);
-  assert.match(livingCardSource, /Videos will appear here/);
+  assert.match(livingCardSource, /mediaPhotos\.map/);
+  assert.match(livingCardSource, /featuredVideo\.mediaUrl/);
+  assert.match(livingCardSource, /Photos and a video will appear here/);
+  assert.match(livingCardSource, /<h2 className="living-card-alt-title">Media<\/h2>/);
   assert.doesNotMatch(livingCardSource, /upload/i);
   assert.match(publicPageSource, /invite\.hypeCard\?\.posterUrl/, 'the separate Athlete Hype Page still supports its image shares');
 });

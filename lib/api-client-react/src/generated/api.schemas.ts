@@ -1811,6 +1811,24 @@ export interface AthleteInviteEventSummary {
   location: string;
 }
 
+export type AthleteCardMediaItemMediaType = typeof AthleteCardMediaItemMediaType[keyof typeof AthleteCardMediaItemMediaType];
+
+
+export const AthleteCardMediaItemMediaType = {
+  photo: 'photo',
+  video: 'video',
+} as const;
+
+export interface AthleteCardMediaItem {
+  id: string;
+  mediaType: AthleteCardMediaItemMediaType;
+  mediaUrl: string;
+  contentType: string;
+  /** @nullable */
+  durationMs: number | null;
+  createdAt: string;
+}
+
 export interface OwnedAthleteInvite {
   liveTaps?: AthleteInviteLiveTaps;
   inviteToken: string;
@@ -1844,6 +1862,7 @@ export interface OwnedAthleteInvite {
   photoRevision?: string | null;
   cardAppearance?: HypeCardAppearance | null;
   events: AthleteInviteEventSummary[];
+  mediaItems: AthleteCardMediaItem[];
   createdAt: string;
   updatedAt: string;
 }
@@ -2094,6 +2113,7 @@ export interface PublicAthleteInvite {
   hypeCard: AthleteInviteHypeCard | null;
   /** @maxItems 10 */
   videos: AthleteInviteVideo[];
+  mediaItems: AthleteCardMediaItem[];
   stats: HypeCardShareStats | null;
   scheduleEvents: AthleteInviteScheduleEvent[];
   showEvents: boolean;
@@ -2151,6 +2171,39 @@ export interface AthleteInvitePhoto {
   photoUrl: string | null;
   /** @nullable */
   photoRevision?: string | null;
+}
+
+export type AthleteCardMediaUploadInputMediaType = typeof AthleteCardMediaUploadInputMediaType[keyof typeof AthleteCardMediaUploadInputMediaType];
+
+
+export const AthleteCardMediaUploadInputMediaType = {
+  photo: 'photo',
+  video: 'video',
+} as const;
+
+export interface AthleteCardMediaUploadInput {
+  mediaType: AthleteCardMediaUploadInputMediaType;
+  /** @maxLength 100 */
+  contentType: string;
+  /**
+     * @minimum 1
+     * @maximum 36700160
+     */
+  size: number;
+  /**
+     * @minimum 1
+     * @maximum 60000
+     */
+  durationMs?: number;
+}
+
+export interface AthleteCardMediaUpload {
+  uploadUrl: string;
+  uploadClaimId: string;
+}
+
+export interface AthleteCardMediaConfirmInput {
+  uploadClaimId: string;
 }
 
 export type AthleteInviteManifestDisplay = typeof AthleteInviteManifestDisplay[keyof typeof AthleteInviteManifestDisplay];
@@ -3592,6 +3645,7 @@ export interface PublicAthleteFanCard {
   hypeCard: AthleteInviteHypeCard | null;
   /** @maxItems 10 */
   videos: AthleteInviteVideo[];
+  mediaItems: AthleteCardMediaItem[];
   stats: HypeCardShareStats | null;
   scheduleEvents: AthleteInviteScheduleEvent[];
   showEvents: boolean;

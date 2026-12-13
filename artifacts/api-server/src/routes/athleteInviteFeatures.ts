@@ -1,8 +1,13 @@
 import { createHash, randomBytes } from "node:crypto";
-import { and, eq, gt, lte, sql } from "drizzle-orm";
+import { Readable } from "node:stream";
+import type { ReadableStream as NodeReadableStream } from "node:stream/web";
+import { and, count, eq, gt, lte, sql } from "drizzle-orm";
 import { Router, type IRouter, type Request } from "express";
 import { createAthleteInviteIcon, InvalidAthleteInvitePhotoError, sanitizeAthleteInvitePhoto } from "../lib/athleteInvitePhoto";
 import {
+  ConfirmAthleteCardMediaBody,
+  ConfirmAthleteCardMediaParams,
+  ConfirmAthleteCardMediaResponse,
   ConfirmAthleteInvitePhotoBody,
   ConfirmAthleteInvitePhotoParams,
   ConfirmAthleteInvitePhotoResponse,
@@ -22,23 +27,32 @@ import {
   RequestAthleteInvitePhotoUploadUrlBody,
   RequestAthleteInvitePhotoUploadUrlParams,
   RequestAthleteInvitePhotoUploadUrlResponse,
+  RequestAthleteCardMediaUploadUrlBody,
+  RequestAthleteCardMediaUploadUrlParams,
+  RequestAthleteCardMediaUploadUrlResponse,
+  CancelAthleteCardMediaUploadParams,
   ServeAthleteInvitePhotoParams,
   ServeAthleteInviteIconParams,
+  ServeAthleteCardMediaParams,
+  DeleteAthleteCardMediaParams,
   UpdateAthleteInviteFanFollowBody,
   UpdateAthleteInviteFanFollowHeader,
   UpdateAthleteInviteFanFollowParams,
   UpdateAthleteInviteFanFollowResponse,
 } from "@workspace/api-zod";
 import {
+  athleteCardMediaTable,
+  athleteCardMediaUploadClaimsTable,
   athleteInviteFanRateLimitsTable,
   athleteInviteFansTable,
   athleteInvitePhotoUploadClaimsTable,
   athleteInvitesTable,
   db,
 } from "@workspace/db";
-import { isAccountActive } from "../lib/accountLifecycle";
+import { hasActivePaidEntitlement, isAccountActive } from "../lib/accountLifecycle";
 import { athletePhotoRevision } from "../lib/athletePhotoRevision";
 import { ObjectNotFoundError, ObjectStorageService } from "../lib/objectStorage";
+import { parseHttpByteRange } from "../lib/httpByteRange";
 import { getOptionalClerkUserId, getRequiredClerkUserId, requireAuth } from "../middlewares/requireAuth";
 import { notifyAthleteInviteFans } from "../lib/athleteInviteFanNotifications";
 import { getWebPushConfig, isAllowedPushEndpoint } from "../lib/webPush";
@@ -48,6 +62,13 @@ const router: IRouter = Router();
 const storage = new ObjectStorageService();
 const MAX_PHOTO_SIZE = 5 * 1024 * 1024;
 const ALLOWED_PHOTO_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
+const MAX_VIDEO_SIZE = 35 * 1024 * 1024;
+const MAX_VIDEO_RESPONSE_BYTES = 4 * 1024 * 1024;
+const MAX_MEDIA_VIDEO_DURATION_MS = 60_000;
+const MEDIA_UPLOAD_CLAIM_LIFETIME_MS = 15 * 60 * 1000;
+const FREE_MEDIA_PHOTO_LIMIT = 3;
+const PAID_MEDIA_PHOTO_LIMIT = 10;
+const ALLOWED_MEDIA_VIDEO_TYPES = new Set(["video/mp4", "video/webm"]);
 const FOLLOW_RATE_WINDOW_MS = 60 * 60 * 1000;
 const FOLLOW_RATE_LIMIT = 10;
 const BASE_PATH_RE = /^\/?(?:[A-Za-z0-9_-]+\/?)*$/;
@@ -58,6 +79,19 @@ async function findActiveInvite(token: string) {
   if (!invite || invite.paused
     || !(await isAccountActive(invite.ownerClerkUserId))) return null;
   return invite;
+}
+
+type AthleteCardMediaRow = typeof athleteCardMediaTable.$inferSelect;
+
+function athleteCardMediaResponse(inviteToken: string, media: AthleteCardMediaRow) {
+  return {
+    id: media.id,
+    mediaType: media.mediaType as "photo" | "video",
+    mediaUrl: `/api/athlete-invites/${encodeURIComponent(inviteToken)}/media/${media.id}`,
+    contentType: media.contentType,
+    durationMs: media.durationMs,
+    createdAt: media.createdAt,
+  };
 }
 
 function followTokenHash(token: string) {
@@ -297,6 +331,372 @@ router.get(
     } catch (error) {
       if (error instanceof ObjectNotFoundError) { res.status(404).end(); return; }
       req.log.error({ err: error }, "Unable to serve athlete page photo");
+      res.status(500).end();
+    }
+  },
+);
+
+router.post(
+  "/athlete-invites/:inviteToken/media/upload-url",
+  requireAuth,
+  async (req, res): Promise<void> => {
+    const params = RequestAthleteCardMediaUploadUrlParams.safeParse(req.params);
+    const parsed = RequestAthleteCardMediaUploadUrlBody.safeParse(req.body);
+    if (!params.success || !parsed.success) {
+      res.status(400).json({ error: "Choose a valid photo or video for HYPE Card Media." });
+      return;
+    }
+    const input = parsed.data;
+    const validPhoto = input.mediaType === "photo"
+      && ALLOWED_PHOTO_TYPES.has(input.contentType)
+      && input.size <= MAX_PHOTO_SIZE
+      && input.durationMs === undefined;
+    const validVideo = input.mediaType === "video"
+      && ALLOWED_MEDIA_VIDEO_TYPES.has(input.contentType)
+      && input.size <= MAX_VIDEO_SIZE
+      && typeof input.durationMs === "number"
+      && input.durationMs > 0
+      && input.durationMs <= MAX_MEDIA_VIDEO_DURATION_MS;
+    if (!validPhoto && !validVideo) {
+      res.status(400).json({
+        error: input.mediaType === "photo"
+          ? "Choose a JPG, PNG, or WebP photo up to 5 MB."
+          : "Choose an MP4 or WebM video up to 60 seconds and 35 MB.",
+      });
+      return;
+    }
+
+    const ownerClerkUserId = getRequiredClerkUserId(res);
+    const [invite] = await db.select().from(athleteInvitesTable).where(and(
+      eq(athleteInvitesTable.publicToken, params.data.inviteToken),
+      eq(athleteInvitesTable.ownerClerkUserId, ownerClerkUserId),
+    )).limit(1);
+    if (!invite) { res.status(404).json({ error: "Athlete invite not found." }); return; }
+
+    const paid = await hasActivePaidEntitlement(ownerClerkUserId);
+    if (validVideo && !paid) {
+      res.status(403).json({ error: "A paid plan is required to add a video to HYPE Card Media." });
+      return;
+    }
+    const photoLimit = paid ? PAID_MEDIA_PHOTO_LIMIT : FREE_MEDIA_PHOTO_LIMIT;
+    try {
+      const outcome = await db.transaction(async (tx) => {
+        const locked = await tx.execute(sql`
+          select id from athlete_invites
+          where id = ${invite.id} and owner_clerk_user_id = ${ownerClerkUserId}
+          for update
+        `);
+        if (!locked.rows.length) return { kind: "not-found" as const };
+
+        const now = new Date();
+        if (validPhoto) {
+          const [stored] = await tx.select({ value: count() }).from(athleteCardMediaTable).where(and(
+            eq(athleteCardMediaTable.inviteId, invite.id),
+            eq(athleteCardMediaTable.mediaType, "photo"),
+          ));
+          const [pending] = await tx.select({ value: count() }).from(athleteCardMediaUploadClaimsTable).where(and(
+            eq(athleteCardMediaUploadClaimsTable.inviteId, invite.id),
+            eq(athleteCardMediaUploadClaimsTable.mediaType, "photo"),
+            gt(athleteCardMediaUploadClaimsTable.expiresAt, now),
+          ));
+          if (Number(stored?.value ?? 0) + Number(pending?.value ?? 0) >= photoLimit) {
+            return { kind: "limit" as const };
+          }
+        } else {
+          const [pendingVideo] = await tx.select({ value: count() }).from(athleteCardMediaUploadClaimsTable).where(and(
+            eq(athleteCardMediaUploadClaimsTable.inviteId, invite.id),
+            eq(athleteCardMediaUploadClaimsTable.mediaType, "video"),
+            gt(athleteCardMediaUploadClaimsTable.expiresAt, now),
+          ));
+          if (Number(pendingVideo?.value ?? 0) > 0) return { kind: "upload-pending" as const };
+        }
+
+        const uploadUrl = await storage.getObjectEntityUploadURL(input.contentType);
+        const objectPath = storage.normalizeObjectEntityPath(uploadUrl);
+        const [claim] = await tx.insert(athleteCardMediaUploadClaimsTable).values({
+          inviteId: invite.id,
+          ownerClerkUserId,
+          mediaType: input.mediaType,
+          objectPath,
+          contentType: input.contentType,
+          size: input.size,
+          durationMs: input.durationMs ?? null,
+          expiresAt: new Date(now.getTime() + MEDIA_UPLOAD_CLAIM_LIFETIME_MS),
+        }).returning({ id: athleteCardMediaUploadClaimsTable.id });
+        return { kind: "ok" as const, uploadUrl, uploadClaimId: claim!.id };
+      });
+
+      if (outcome.kind === "not-found") {
+        res.status(404).json({ error: "Athlete invite not found." });
+        return;
+      }
+      if (outcome.kind === "limit") {
+        res.status(409).json({ error: `This HYPE Card has reached its ${photoLimit}-photo limit.` });
+        return;
+      }
+      if (outcome.kind === "upload-pending") {
+        res.status(409).json({ error: "A video upload is already in progress. Try again when it finishes." });
+        return;
+      }
+      res.json(RequestAthleteCardMediaUploadUrlResponse.parse({
+        uploadUrl: outcome.uploadUrl,
+        uploadClaimId: outcome.uploadClaimId,
+      }));
+    } catch (error) {
+      req.log.error({ err: error }, "Unable to prepare HYPE Card Media upload");
+      res.status(500).json({ error: "Unable to prepare the media upload." });
+    }
+  },
+);
+
+router.put(
+  "/athlete-invites/:inviteToken/media",
+  requireAuth,
+  async (req, res): Promise<void> => {
+    const params = ConfirmAthleteCardMediaParams.safeParse(req.params);
+    const parsed = ConfirmAthleteCardMediaBody.safeParse(req.body);
+    if (!params.success || !parsed.success) {
+      res.status(400).json({ error: "Invalid HYPE Card Media upload." });
+      return;
+    }
+    const ownerClerkUserId = getRequiredClerkUserId(res);
+    const [invite] = await db.select().from(athleteInvitesTable).where(and(
+      eq(athleteInvitesTable.publicToken, params.data.inviteToken),
+      eq(athleteInvitesTable.ownerClerkUserId, ownerClerkUserId),
+    )).limit(1);
+    if (!invite) { res.status(404).json({ error: "Athlete invite not found." }); return; }
+
+    const [claim] = await db.transaction(async (tx) => tx.delete(athleteCardMediaUploadClaimsTable).where(and(
+      eq(athleteCardMediaUploadClaimsTable.id, parsed.data.uploadClaimId),
+      eq(athleteCardMediaUploadClaimsTable.inviteId, invite.id),
+      eq(athleteCardMediaUploadClaimsTable.ownerClerkUserId, ownerClerkUserId),
+      gt(athleteCardMediaUploadClaimsTable.expiresAt, new Date()),
+    )).returning());
+    if (!claim) {
+      res.status(400).json({ error: "This upload expired. Choose the media again." });
+      return;
+    }
+
+    let storedPath: string | null = null;
+    let published = false;
+    try {
+      const metadata = await storage.getObjectEntityMetadata(claim.objectPath);
+      const photo = claim.mediaType === "photo";
+      if (metadata.contentType !== claim.contentType
+        || (photo && (!ALLOWED_PHOTO_TYPES.has(metadata.contentType) || metadata.size > MAX_PHOTO_SIZE))
+        || (!photo && (!ALLOWED_MEDIA_VIDEO_TYPES.has(metadata.contentType)
+          || metadata.size > MAX_VIDEO_SIZE
+          || !claim.durationMs
+          || claim.durationMs > MAX_MEDIA_VIDEO_DURATION_MS))) {
+        throw new InvalidAthleteInvitePhotoError(photo
+          ? "Choose a JPG, PNG, or WebP photo up to 5 MB."
+          : "Choose an MP4 or WebM video up to 60 seconds and 35 MB.");
+      }
+      await storage.trySetObjectEntityAclPolicy(claim.objectPath, {
+        owner: ownerClerkUserId,
+        visibility: "private",
+      });
+
+      let contentType = metadata.contentType;
+      let size = metadata.size;
+      if (photo) {
+        const [original] = await (await storage.getObjectEntityFile(claim.objectPath)).download();
+        const sanitized = await sanitizeAthleteInvitePhoto(original, metadata.contentType);
+        storedPath = await storage.savePrivateObjectEntity(sanitized.contents, sanitized.contentType, ownerClerkUserId);
+        contentType = sanitized.contentType;
+        size = sanitized.contents.length;
+      } else {
+        storedPath = claim.objectPath;
+      }
+
+      const paid = await hasActivePaidEntitlement(ownerClerkUserId);
+      if (!photo && !paid) {
+        try { await storage.deleteObjectEntity(claim.objectPath); } catch { /* The temporary upload may already be gone. */ }
+        res.status(403).json({ error: "A paid plan is required to add a video to HYPE Card Media." });
+        return;
+      }
+
+      const photoLimit = paid ? PAID_MEDIA_PHOTO_LIMIT : FREE_MEDIA_PHOTO_LIMIT;
+      const outcome = await db.transaction(async (tx) => {
+        const locked = await tx.execute(sql`
+          select id from athlete_invites
+          where id = ${invite.id} and owner_clerk_user_id = ${ownerClerkUserId}
+          for update
+        `);
+        if (!locked.rows.length) return { kind: "not-found" as const };
+
+        if (photo) {
+          const [stored] = await tx.select({ value: count() }).from(athleteCardMediaTable).where(and(
+            eq(athleteCardMediaTable.inviteId, invite.id),
+            eq(athleteCardMediaTable.mediaType, "photo"),
+          ));
+          if (Number(stored?.value ?? 0) >= photoLimit) return { kind: "limit" as const };
+        }
+
+        const replaced = !photo
+          ? await tx.delete(athleteCardMediaTable).where(and(
+            eq(athleteCardMediaTable.inviteId, invite.id),
+            eq(athleteCardMediaTable.mediaType, "video"),
+          )).returning({ objectPath: athleteCardMediaTable.objectPath })
+          : [];
+        const [media] = await tx.insert(athleteCardMediaTable).values({
+          inviteId: invite.id,
+          ownerClerkUserId,
+          mediaType: claim.mediaType,
+          objectPath: storedPath!,
+          contentType,
+          size,
+          durationMs: photo ? null : claim.durationMs,
+        }).returning();
+        await tx.update(athleteInvitesTable).set({ updatedAt: new Date() }).where(eq(athleteInvitesTable.id, invite.id));
+        return { kind: "ok" as const, media: media!, replaced };
+      });
+
+      if (outcome.kind !== "ok") {
+        if (storedPath && storedPath !== claim.objectPath) {
+          try { await storage.deleteObjectEntity(storedPath); } catch { /* Unpublished derivative may already be gone. */ }
+        }
+        try { await storage.deleteObjectEntity(claim.objectPath); } catch { /* The temporary upload may already be gone. */ }
+        if (outcome.kind === "limit") {
+          res.status(409).json({ error: `This HYPE Card has reached its ${photoLimit}-photo limit.` });
+        } else {
+          res.status(404).json({ error: "Athlete invite not found." });
+        }
+        return;
+      }
+      published = true;
+      const oldPaths = outcome.replaced.map((media) => media.objectPath);
+      if (photo) oldPaths.push(claim.objectPath);
+      for (const oldPath of oldPaths) {
+        try { await storage.deleteObjectEntity(oldPath); } catch (error) {
+          if (!(error instanceof ObjectNotFoundError)) req.log.warn({ err: error }, "Unable to remove replaced HYPE Card Media");
+        }
+      }
+      res.json(ConfirmAthleteCardMediaResponse.parse(athleteCardMediaResponse(invite.publicToken, outcome.media)));
+    } catch (error) {
+      if (error instanceof InvalidAthleteInvitePhotoError) {
+        try { await storage.deleteObjectEntity(claim.objectPath); } catch { /* The invalid upload may already be gone. */ }
+        res.status(400).json({ error: error.message });
+        return;
+      }
+      if (!published) {
+        for (const objectPath of new Set([storedPath, claim.objectPath].filter((path): path is string => Boolean(path)))) {
+          try { await storage.deleteObjectEntity(objectPath); } catch { /* An unpublished object may already be gone. */ }
+        }
+      }
+      req.log.error({ err: error }, "Unable to confirm HYPE Card Media upload");
+      res.status(500).json({ error: "Unable to save HYPE Card Media." });
+    }
+  },
+);
+
+router.delete(
+  "/athlete-invites/:inviteToken/media/upload-claims/:uploadClaimId",
+  requireAuth,
+  async (req, res): Promise<void> => {
+    const params = CancelAthleteCardMediaUploadParams.safeParse(req.params);
+    if (!params.success) { res.status(404).end(); return; }
+    const ownerClerkUserId = getRequiredClerkUserId(res);
+    const [invite] = await db.select({ id: athleteInvitesTable.id }).from(athleteInvitesTable).where(and(
+      eq(athleteInvitesTable.publicToken, params.data.inviteToken),
+      eq(athleteInvitesTable.ownerClerkUserId, ownerClerkUserId),
+    )).limit(1);
+    if (!invite) { res.status(404).end(); return; }
+    const [claim] = await db.delete(athleteCardMediaUploadClaimsTable).where(and(
+      eq(athleteCardMediaUploadClaimsTable.id, params.data.uploadClaimId),
+      eq(athleteCardMediaUploadClaimsTable.inviteId, invite.id),
+      eq(athleteCardMediaUploadClaimsTable.ownerClerkUserId, ownerClerkUserId),
+    )).returning({ objectPath: athleteCardMediaUploadClaimsTable.objectPath });
+    if (!claim) { res.status(404).end(); return; }
+    try { await storage.deleteObjectEntity(claim.objectPath); } catch (error) {
+      if (!(error instanceof ObjectNotFoundError)) req.log.warn({ err: error }, "Unable to remove cancelled HYPE Card Media upload");
+    }
+    res.status(204).send();
+  },
+);
+
+router.delete(
+  "/athlete-invites/:inviteToken/media/:mediaId",
+  requireAuth,
+  async (req, res): Promise<void> => {
+    const params = DeleteAthleteCardMediaParams.safeParse(req.params);
+    if (!params.success) { res.status(404).end(); return; }
+    const ownerClerkUserId = getRequiredClerkUserId(res);
+    const [invite] = await db.select({ id: athleteInvitesTable.id }).from(athleteInvitesTable).where(and(
+      eq(athleteInvitesTable.publicToken, params.data.inviteToken),
+      eq(athleteInvitesTable.ownerClerkUserId, ownerClerkUserId),
+    )).limit(1);
+    if (!invite) { res.status(404).end(); return; }
+    const [removed] = await db.transaction(async (tx) => {
+      const [media] = await tx.delete(athleteCardMediaTable).where(and(
+        eq(athleteCardMediaTable.id, params.data.mediaId),
+        eq(athleteCardMediaTable.inviteId, invite.id),
+        eq(athleteCardMediaTable.ownerClerkUserId, ownerClerkUserId),
+      )).returning();
+      if (media) {
+        await tx.update(athleteInvitesTable).set({ updatedAt: new Date() }).where(eq(athleteInvitesTable.id, invite.id));
+      }
+      return media ? [media] : [];
+    });
+    if (!removed) { res.status(404).end(); return; }
+    try { await storage.deleteObjectEntity(removed.objectPath); } catch (error) {
+      if (!(error instanceof ObjectNotFoundError)) req.log.warn({ err: error }, "Unable to remove HYPE Card Media object");
+    }
+    res.status(204).send();
+  },
+);
+
+router.get(
+  "/athlete-invites/:inviteToken/media/:mediaId",
+  async (req, res): Promise<void> => {
+    const params = ServeAthleteCardMediaParams.safeParse(req.params);
+    if (!params.success) { res.status(404).end(); return; }
+    const [invite] = await db.select().from(athleteInvitesTable)
+      .where(eq(athleteInvitesTable.publicToken, params.data.inviteToken)).limit(1);
+    const isOwner = Boolean(invite && getOptionalClerkUserId(req) === invite.ownerClerkUserId);
+    const active = invite && invite.showHypeCard && !invite.paused
+      && await isAccountActive(invite.ownerClerkUserId);
+    if (!invite || (!isOwner && !active)) { res.status(404).end(); return; }
+    const [media] = await db.select().from(athleteCardMediaTable).where(and(
+      eq(athleteCardMediaTable.id, params.data.mediaId),
+      eq(athleteCardMediaTable.inviteId, invite.id),
+    )).limit(1);
+    if (!media) { res.status(404).end(); return; }
+    res.setHeader("Cache-Control", "no-store, max-age=0");
+    res.setHeader("Content-Disposition", "inline");
+    try {
+      const file = await storage.getObjectEntityFile(media.objectPath);
+      if (media.mediaType === "video") {
+        const [metadata] = await file.getMetadata();
+        const size = Number(metadata.size);
+        if (!Number.isSafeInteger(size) || size < 1) throw new Error("HYPE Card video size is unavailable");
+        const rangeHeader = req.get("range");
+        const range = rangeHeader ? parseHttpByteRange(rangeHeader, size, MAX_VIDEO_RESPONSE_BYTES) : null;
+        res.setHeader("Accept-Ranges", "bytes");
+        res.setHeader("Content-Type", media.contentType);
+        if (rangeHeader && !range) {
+          res.status(416).setHeader("Content-Range", `bytes */${size}`).end();
+          return;
+        }
+        if (range) {
+          res.status(206).setHeader("Content-Range", `bytes ${range.start}-${range.end}/${size}`);
+        }
+        res.setHeader("Content-Length", String(range ? range.end - range.start + 1 : size));
+        const stream = file.createReadStream(range ?? undefined);
+        stream.on("error", (error) => {
+          req.log.error({ err: error }, "Unable to stream HYPE Card Media video");
+          if (res.headersSent) res.destroy(error);
+          else res.status(500).end();
+        });
+        res.on("close", () => stream.destroy());
+        stream.pipe(res);
+        return;
+      }
+      const [contents] = await file.download();
+      res.type(media.contentType).send(contents);
+    } catch (error) {
+      if (error instanceof ObjectNotFoundError) { res.status(404).end(); return; }
+      req.log.error({ err: error }, "Unable to serve HYPE Card Media");
       res.status(500).end();
     }
   },

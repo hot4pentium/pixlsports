@@ -27,6 +27,7 @@ import { LivingAthleteCardFront } from './living-athlete-card-front';
 import { OwnerHypeCardSurface } from './owner-hype-card-surface';
 import { FanCardAppearanceManager } from './fan-card-appearance-manager';
 import { FanCheersSummary } from './cheer-celebration';
+import { HypeCardMediaManager } from './hype-card-media-manager';
 import { athleteFanCardUrl } from './athlete-fan-card-url';
 import {
   clearPendingHypeCardSettings,
@@ -576,6 +577,13 @@ export function PlayerShowcasePage({ profile, userId }: { profile: SupporterProf
           </div>
           <Link href={athleteDetailsHref} aria-label="Edit Athlete Details" className="hype-owner-item__action" data-testid="link-showcase-athlete-details">Edit details <ArrowRight aria-hidden="true" /></Link>
         </section>
+        {matchedInvite && (
+          <HypeCardMediaManager
+            key={matchedInvite.inviteToken}
+            inviteToken={matchedInvite.inviteToken}
+            mediaItems={matchedInvite.mediaItems}
+          />
+        )}
         <section className="hype-owner-item hype-owner-item--cheers" aria-labelledby="owner-fan-cheers-title" data-testid="owner-item-fan-cheers">
           <div className="hype-owner-item__icon"><HeartHandshake aria-hidden="true" /></div>
           <div className="hype-owner-item__copy">

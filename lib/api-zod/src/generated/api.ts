@@ -2948,6 +2948,14 @@ export const ListAthleteInvitesResponseItem = zod.object({
   "opponent": zod.string(),
   "location": zod.string()
 })),
+  "mediaItems": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "mediaType": zod.enum(['photo', 'video']),
+  "mediaUrl": zod.string(),
+  "contentType": zod.string(),
+  "durationMs": zod.number().int().nullable(),
+  "createdAt": zod.coerce.date()
+})),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date()
 })
@@ -3157,6 +3165,14 @@ export const CreateAthleteInviteResponse = zod.object({
   "opponent": zod.string(),
   "location": zod.string()
 })),
+  "mediaItems": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "mediaType": zod.enum(['photo', 'video']),
+  "mediaUrl": zod.string(),
+  "contentType": zod.string(),
+  "durationMs": zod.number().int().nullable(),
+  "createdAt": zod.coerce.date()
+})),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date()
 })
@@ -3335,6 +3351,14 @@ export const GetAthleteInviteResponse = zod.object({
   "posterUrl": zod.string().nullable(),
   "createdAt": zod.coerce.date()
 })).max(getAthleteInviteResponseVideosMax),
+  "mediaItems": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "mediaType": zod.enum(['photo', 'video']),
+  "mediaUrl": zod.string(),
+  "contentType": zod.string(),
+  "durationMs": zod.number().int().nullable(),
+  "createdAt": zod.coerce.date()
+})),
   "stats": zod.union([zod.object({
   "athleteName": zod.string(),
   "sport": zod.enum(['baseball', 'basketball', 'football', 'soccer', 'volleyball']),
@@ -3652,6 +3676,14 @@ export const UpdateAthleteInviteResponse = zod.object({
   "status": zod.enum(['upcoming', 'live', 'final']),
   "opponent": zod.string(),
   "location": zod.string()
+})),
+  "mediaItems": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "mediaType": zod.enum(['photo', 'video']),
+  "mediaUrl": zod.string(),
+  "contentType": zod.string(),
+  "durationMs": zod.number().int().nullable(),
+  "createdAt": zod.coerce.date()
 })),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date()
@@ -4141,6 +4173,14 @@ export const GetAthleteFanCardResponse = zod.object({
   "posterUrl": zod.string().nullable(),
   "createdAt": zod.coerce.date()
 })).max(getAthleteFanCardResponseVideosMax),
+  "mediaItems": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "mediaType": zod.enum(['photo', 'video']),
+  "mediaUrl": zod.string(),
+  "contentType": zod.string(),
+  "durationMs": zod.number().int().nullable(),
+  "createdAt": zod.coerce.date()
+})),
   "stats": zod.union([zod.object({
   "athleteName": zod.string(),
   "sport": zod.enum(['baseball', 'basketball', 'football', 'soccer', 'volleyball']),
@@ -5467,6 +5507,14 @@ export const UpdateAthleteInviteAppearanceResponse = zod.object({
   "opponent": zod.string(),
   "location": zod.string()
 })),
+  "mediaItems": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "mediaType": zod.enum(['photo', 'video']),
+  "mediaUrl": zod.string(),
+  "contentType": zod.string(),
+  "durationMs": zod.number().int().nullable(),
+  "createdAt": zod.coerce.date()
+})),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date()
 })
@@ -5536,6 +5584,103 @@ export const RemoveAthleteInvitePhotoParams = zod.object({
 })
 
 export const RemoveAthleteInvitePhotoResponse = zod.void()
+
+
+/**
+ * @summary Request an owner-only HYPE Card Media upload
+ */
+export const requestAthleteCardMediaUploadUrlPathInviteTokenRegExp = new RegExp('^[A-Za-z0-9_-]{24,80}$');
+
+
+export const RequestAthleteCardMediaUploadUrlParams = zod.object({
+  "inviteToken": zod.coerce.string().regex(requestAthleteCardMediaUploadUrlPathInviteTokenRegExp)
+})
+
+export const requestAthleteCardMediaUploadUrlBodyContentTypeMax = 100;
+
+export const requestAthleteCardMediaUploadUrlBodySizeMax = 36700160;
+
+export const requestAthleteCardMediaUploadUrlBodyDurationMsMax = 60000;
+
+
+
+export const RequestAthleteCardMediaUploadUrlBody = zod.object({
+  "mediaType": zod.enum(['photo', 'video']),
+  "contentType": zod.string().max(requestAthleteCardMediaUploadUrlBodyContentTypeMax),
+  "size": zod.number().int().min(1).max(requestAthleteCardMediaUploadUrlBodySizeMax),
+  "durationMs": zod.number().int().min(1).max(requestAthleteCardMediaUploadUrlBodyDurationMsMax).optional()
+})
+
+export const RequestAthleteCardMediaUploadUrlResponse = zod.object({
+  "uploadUrl": zod.string().url(),
+  "uploadClaimId": zod.string().uuid()
+})
+
+
+/**
+ * @summary Confirm a completed HYPE Card Media upload
+ */
+export const confirmAthleteCardMediaPathInviteTokenRegExp = new RegExp('^[A-Za-z0-9_-]{24,80}$');
+
+
+export const ConfirmAthleteCardMediaParams = zod.object({
+  "inviteToken": zod.coerce.string().regex(confirmAthleteCardMediaPathInviteTokenRegExp)
+})
+
+export const ConfirmAthleteCardMediaBody = zod.object({
+  "uploadClaimId": zod.string().uuid()
+})
+
+export const ConfirmAthleteCardMediaResponse = zod.object({
+  "id": zod.string().uuid(),
+  "mediaType": zod.enum(['photo', 'video']),
+  "mediaUrl": zod.string(),
+  "contentType": zod.string(),
+  "durationMs": zod.number().int().nullable(),
+  "createdAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Cancel a pending HYPE Card Media upload
+ */
+export const cancelAthleteCardMediaUploadPathInviteTokenRegExp = new RegExp('^[A-Za-z0-9_-]{24,80}$');
+
+
+export const CancelAthleteCardMediaUploadParams = zod.object({
+  "inviteToken": zod.coerce.string().regex(cancelAthleteCardMediaUploadPathInviteTokenRegExp),
+  "uploadClaimId": zod.coerce.string().uuid()
+})
+
+export const CancelAthleteCardMediaUploadResponse = zod.void()
+
+
+/**
+ * @summary Serve a public or owner-visible HYPE Card Media item
+ */
+export const serveAthleteCardMediaPathInviteTokenRegExp = new RegExp('^[A-Za-z0-9_-]{24,80}$');
+
+
+export const ServeAthleteCardMediaParams = zod.object({
+  "inviteToken": zod.coerce.string().regex(serveAthleteCardMediaPathInviteTokenRegExp),
+  "mediaId": zod.coerce.string().uuid()
+})
+
+export const ServeAthleteCardMediaResponse = zod.unknown()
+
+
+/**
+ * @summary Remove an owner-managed HYPE Card Media item
+ */
+export const deleteAthleteCardMediaPathInviteTokenRegExp = new RegExp('^[A-Za-z0-9_-]{24,80}$');
+
+
+export const DeleteAthleteCardMediaParams = zod.object({
+  "inviteToken": zod.coerce.string().regex(deleteAthleteCardMediaPathInviteTokenRegExp),
+  "mediaId": zod.coerce.string().uuid()
+})
+
+export const DeleteAthleteCardMediaResponse = zod.void()
 
 
 /**

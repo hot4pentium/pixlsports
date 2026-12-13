@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { AthleteCardMediaItem } from './athleteCardMediaItem';
 import type { AthleteInviteEventSummary } from './athleteInviteEventSummary';
 import type { AthleteInviteHypeCard } from './athleteInviteHypeCard';
 import type { AthleteInviteLiveScoreboard } from './athleteInviteLiveScoreboard';
@@ -43,6 +44,7 @@ export interface PublicAthleteFanCard {
   hypeCard: AthleteInviteHypeCard | null;
   /** @maxItems 10 */
   videos: AthleteInviteVideo[];
+  mediaItems: AthleteCardMediaItem[];
   stats: HypeCardShareStats | null;
   scheduleEvents: AthleteInviteScheduleEvent[];
   showEvents: boolean;

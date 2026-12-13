@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { AthleteCardMediaItem } from './athleteCardMediaItem';
 import type { AthleteInviteEventSummary } from './athleteInviteEventSummary';
 import type { AthleteInviteLiveTaps } from './athleteInviteLiveTaps';
 import type { HypeCardAppearance } from './hypeCardAppearance';
@@ -43,6 +44,7 @@ export interface OwnedAthleteInvite {
   photoRevision?: string | null;
   cardAppearance?: HypeCardAppearance | null;
   events: AthleteInviteEventSummary[];
+  mediaItems: AthleteCardMediaItem[];
   createdAt: Date;
   updatedAt: Date;
 }

@@ -519,11 +519,15 @@ export function LivingAthleteCardPage({
     hasLiveScoreboard: Boolean(invite.liveScoreboard),
     showEvents: invite.showEvents,
   });
+  const cardMediaItems = invite.mediaItems ?? [];
+  const mediaPhotos = cardMediaItems.filter((item) => item.mediaType === 'photo');
+  const featuredVideo = cardMediaItems.find((item) => item.mediaType === 'video') ?? null;
+  const legacyFeaturedVideo = featuredVideo ? null : invite.videos[0] ?? null;
   const tabs = primaryTabs(availableSides);
   const selectSide = (next: CardSide) => {
     setFlip((current) => beginFlip(current, next, availableSides, reducedMotion));
   };
-  const sideLabel = (face: CardSide) => face === 'front' ? 'card front' : face === 'responses' ? 'viewer responses' : face === 'stats' ? 'finalized stats' : face === 'events' ? 'events' : face === 'videos' ? 'videos' : 'Live Taps tally';
+  const sideLabel = (face: CardSide) => face === 'front' ? 'card front' : face === 'responses' ? 'viewer responses' : face === 'stats' ? 'finalized stats' : face === 'events' ? 'events' : face === 'videos' ? 'media' : 'Live Taps tally';
   const submitHype = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!publicConsent) return;
@@ -629,30 +633,50 @@ export function LivingAthleteCardPage({
   const renderSection = (face: CardSide | null) => (
               <>
                 {face === 'videos' && (
-                  <div className="living-card-face living-card-face-alt" key="videos" data-testid="living-card-videos-side">
-                    <span className="living-card-overline">Shared moments</span>
-                    <h2 className="living-card-alt-title">Videos</h2>
-                    {invite.videos.length === 0 ? (
-                      <div className="lc-native-empty" data-testid="living-card-videos-empty">
-                        <h3>Videos will appear here</h3>
-                        <p>Shared athlete videos will be available on this side of the HYPE Card.</p>
-                      </div>
-                    ) : (
-                      <ul className="lc-native-video-list" aria-label="Shared videos">
-                        {invite.videos.map((video) => (
-                          <li key={video.shareToken}>
-                            {playingVideo === video.shareToken ? (
-                              <LivingCardVideo src={video.videoUrl} poster={video.posterUrl} token={video.shareToken} active={side === 'videos'} />
-                            ) : (
-                              <button type="button" onClick={() => setPlayingVideo(video.shareToken)} data-testid={`button-living-card-video-${video.shareToken}`}>
-                                <Play aria-hidden="true" />
-                                <span><strong>{video.title || 'Athlete video'}</strong><small>{video.mediaName}</small></span>
-                              </button>
-                            )}
+                  <div className="living-card-face living-card-face-alt" key="media" data-testid="living-card-videos-side">
+                    <span className="living-card-overline">Photos and one clip</span>
+                    <h2 className="living-card-alt-title">Media</h2>
+                    {mediaPhotos.length > 0 && (
+                      <ul className="lc-card-media-photos" aria-label="HYPE Card photos">
+                        {mediaPhotos.map((photo, index) => (
+                          <li key={photo.id}>
+                            <img src={photo.mediaUrl} alt={`${displayAthleteName} HYPE Card photo ${index + 1}`} loading="lazy" />
                           </li>
                         ))}
                       </ul>
                     )}
+                    {featuredVideo ? (
+                      <ul className="lc-native-video-list" aria-label="Featured HYPE Card video">
+                        <li>
+                          {playingVideo === featuredVideo.id ? (
+                            <LivingCardVideo src={featuredVideo.mediaUrl} token={featuredVideo.id} active={side === 'videos'} />
+                          ) : (
+                            <button type="button" onClick={() => setPlayingVideo(featuredVideo.id)} data-testid={`button-living-card-media-video-${featuredVideo.id}`}>
+                              <Play aria-hidden="true" />
+                              <span><strong>Featured video</strong><small>One clip · up to 60 seconds</small></span>
+                            </button>
+                          )}
+                        </li>
+                      </ul>
+                    ) : legacyFeaturedVideo ? (
+                      <ul className="lc-native-video-list" aria-label="Featured HYPE Card video">
+                        <li>
+                          {playingVideo === legacyFeaturedVideo.shareToken ? (
+                            <LivingCardVideo src={legacyFeaturedVideo.videoUrl} poster={legacyFeaturedVideo.posterUrl} token={legacyFeaturedVideo.shareToken} active={side === 'videos'} />
+                          ) : (
+                            <button type="button" onClick={() => setPlayingVideo(legacyFeaturedVideo.shareToken)} data-testid={`button-living-card-video-${legacyFeaturedVideo.shareToken}`}>
+                              <Play aria-hidden="true" />
+                              <span><strong>{legacyFeaturedVideo.title || 'Featured video'}</strong><small>{legacyFeaturedVideo.mediaName}</small></span>
+                            </button>
+                          )}
+                        </li>
+                      </ul>
+                    ) : mediaPhotos.length === 0 ? (
+                      <div className="lc-native-empty" data-testid="living-card-media-empty">
+                        <h3>Photos and a video will appear here</h3>
+                        <p>The owner can add photos and one replaceable clip to HYPE Card Media.</p>
+                      </div>
+                    ) : null}
                   </div>
                 )}
                 {face === 'stats' && (

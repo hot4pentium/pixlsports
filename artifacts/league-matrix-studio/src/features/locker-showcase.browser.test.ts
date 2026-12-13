@@ -101,7 +101,7 @@ import {AthleteEditorInvitationPanel} from './src/features/athlete-invite';
 import {SupporterHypeCardPreview} from './src/features/supporter-hype-card-preview';
 import './src/index.css';
 const loadout = {shinGuards:'basic',shinGuardColor:'#2878F5',jerseyStyle:'classic',jerseyColor:'#2878F5',shortsStyle:'classic',shortsColor:'#173758',socksStyle:'classic',socksColor:'#F6F5EA',cleatsStyle:'classic',cleatsColor:'#173758',sweatband:'none',background:'field'};
-const card = {inviteToken:'fixture-athlete',athleteName:'Jordan Lee',teamName:'River FC',seasonName:'Fall Season',sport:'soccer',showHypeCard:true,showStats:true,showEvents:true,paused:false,hypesEnabled:true,photoUrl:null,cardAppearance:{jerseyNumber:'17'},timezone:'America/New_York',replies:[],videos:[],liveTaps:{active:false,gameId:null,cheers:[],seasonCheers:[]},stats:{record:{wins:3,losses:1,ties:0},gamesPlayed:4,score:14,stats:{goals:7},games:[]},favoriteMoment:'Legacy saved moment',events:[{shareToken:'fixture-event',eventId:'game-1',title:'River FC vs Hawks',type:'game',date:'2026-10-24',time:'10:00',location:'Field 2',opponent:'Hawks',status:'upcoming'}]};
+const card = {inviteToken:'fixture-athlete',athleteName:'Jordan Lee',teamName:'River FC',seasonName:'Fall Season',sport:'soccer',showHypeCard:true,showStats:true,showEvents:true,paused:false,hypesEnabled:true,photoUrl:null,cardAppearance:{jerseyNumber:'17'},timezone:'America/New_York',replies:[],videos:[],mediaItems:[],liveTaps:{active:false,gameId:null,cheers:[],seasonCheers:[]},stats:{record:{wins:3,losses:1,ties:0},gamesPlayed:4,score:14,stats:{goals:7},games:[]},favoriteMoment:'Legacy saved moment',events:[{shareToken:'fixture-event',eventId:'game-1',title:'River FC vs Hawks',type:'game',date:'2026-10-24',time:'10:00',location:'Field 2',opponent:'Hawks',status:'upcoming'}]};
 const savedOwnerInvites=JSON.parse(localStorage.getItem('locker-fixture-owner-invites')||'null');
 const state = {mode:new URLSearchParams(location.search).get('mode')||'shared',showEvents:true,fail:false,failSave:false,noMatchingCard:false,athleteRestricted:false,accountId:'fixture-account',denyCopy:false,sport:new URLSearchParams(location.search).get('sport')||'soccer',cardSport:null,profileSeason:null,cardStatus:'ready',gearStatus:'ready',paused:false,showHypeCard:true,favoriteMoment:'Legacy saved moment',patch:{},unlocked:[],inviteStatus:'not_invited',inviteEmail:null,ownerInvites:savedOwnerInvites||[{...card,inviteToken:'unrelated-first',athleteName:'Casey Park',teamName:'Other Team',sport:'basketball',seasonName:'Spring Season'},{...card}]};
 const client = new QueryClient({defaultOptions:{queries:{retry:false}}});
@@ -199,7 +199,7 @@ function render() {
   const gear = state.gearStatus==='ready' ? {athleteName:card.athleteName,loadout:{...loadout,...state.patch},unlockedGear:state.unlocked,progress:{activeWeeks:1,eventCardsCreated:1,trackerGamesCompleted:0,hypeCardShared:false}} : null;
   const profile = {athleteName:card.athleteName,teamName:card.teamName,seasonName:state.profileSeason??card.seasonName,jerseyNumber:'17',sport:state.sport,displayName:'Parent',position:'',relationship:'parent',accessMode:'full'};
    const props = {card:ownerCard,cardHref:'/fan/'+card.inviteToken,cardStatus:state.cardStatus,gear,gearStatus:state.gearStatus};
-   const linkedCard = {...card,inviteToken:card.inviteToken,hypesEnabled:true,timezone:null,seasonEndsAt:'',photoUrl:null,cutoutUrl:null,hypeCard:null,videos:[],stats:null,scheduleEvents:[],replies:[],liveScoreboard:null,liveTaps:{active:false,gameId:null,cheers:[],seasonCheers:[]},updatedAt:''};
+   const linkedCard = {...card,inviteToken:card.inviteToken,hypesEnabled:true,timezone:null,seasonEndsAt:'',photoUrl:null,cutoutUrl:null,hypeCard:null,videos:[],mediaItems:[],stats:null,scheduleEvents:[],replies:[],liveScoreboard:null,liveTaps:{active:false,gameId:null,cheers:[],seasonCheers:[]},updatedAt:''};
   root.render(<QueryClientProvider client={client}><Router base="${base}">
         {state.mode==='athlete-home' ? <AthleteShowcaseHome/> : state.mode==='appearance-editor' ? <FanCardAppearanceManager invite={{...card,photoUrl:null,cardAppearance:{design:'velocity',borderColor:'#123456',accentColor:'#ABCDEF',accentLinked:false,athleteX:0.1,athleteY:0.05,athleteScale:1,jerseyNumber:'17',position:'Striker'}}} profile={{athleteName:card.athleteName,jerseyNumber:'17',position:'Striker'}} athleteEditor/> : state.mode==='invitation-panel' ? <AthleteEditorInvitationPanel inviteToken="fixture-athlete-editor-invitation-token"/> : state.mode==='sport-editor' ? <SportGearBuilderPage key={state.accountId+state.sport+state.athleteRestricted} accountId={state.accountId} sport={state.sport} athleteName={card.athleteName} jerseyNumber="17" athleteRestricted={state.athleteRestricted}/> : state.mode==='shared' ? <SharedLockerPage params={{inviteToken:card.inviteToken}}/> : state.mode==='public-showcase' ? <PublicPlayerShowcasePage params={{inviteToken:card.inviteToken}}/> : state.mode==='showcase' ? <PlayerShowcaseContent profile={profile} linkedCard={linkedCard} cardStatus={state.showHypeCard&&!state.paused?state.cardStatus:'not-shared'} cardEditHref={'/player/'+card.inviteToken+'/manage#design'} cardPublicHref={'/fan/'+card.inviteToken}/> : state.mode==='owner-showcase' ? <PlayerShowcasePage profile={profile} userId={state.accountId}/> : state.mode==='hype-preview'||state.mode==='hype-preview-empty' ? <div><SupporterHypeCardPreview placement="mobile" card={ownerCard} targetAthleteName={card.athleteName} targetTeamName={card.teamName} href={'/fan/'+card.inviteToken} loading={false} failed={false} onRetry={()=>{}}/><SupporterHypeCardPreview placement="desktop" card={ownerCard} targetAthleteName={card.athleteName} targetTeamName={card.teamName} href={'/fan/'+card.inviteToken} loading={false} failed={false} onRetry={()=>{}}/></div> : <AthleteLocker placement="mobile" athleteName={card.athleteName} teamName={card.teamName} jerseyNumber="17" sport={state.sport} {...props}/>}
   </Router></QueryClientProvider>);
@@ -565,6 +565,21 @@ test('Showcase keeps the HYPE Card central without a Favorite Moment field', { t
     assert.ok(await browser.evaluate(`document.documentElement.scrollWidth<=innerWidth`), 'the public card fits a desktop viewport');
     await browser.evaluate(`window.__update({mode:'owner-showcase'})`);
     await browser.wait(`document.querySelector('[data-testid="owner-item-share-hype-card"]')`);
+    await browser.wait(`document.querySelector('[data-testid="owner-item-hype-card-media"]')`);
+    const mediaPlacement = await browser.evaluate(`(() => {
+      const details = document.querySelector('[data-testid="owner-item-athlete-details"]');
+      const media = document.querySelector('[data-testid="owner-item-hype-card-media"]');
+      const cheers = document.querySelector('[data-testid="owner-item-fan-cheers"]');
+      return {
+        followsDetails: Boolean(details && media && details.compareDocumentPosition(media) & Node.DOCUMENT_POSITION_FOLLOWING),
+        precedesCheers: Boolean(media && cheers && media.compareDocumentPosition(cheers) & Node.DOCUMENT_POSITION_FOLLOWING),
+        copy: media?.innerText ?? '',
+      };
+    })()`);
+    assert.equal(mediaPlacement.followsDetails, true, 'Media follows Edit Athlete Details');
+    assert.equal(mediaPlacement.precedesCheers, true, 'Media appears before Fan Cheers');
+    assert.match(mediaPlacement.copy, /0 \/ 3 gallery photos/);
+    assert.match(mediaPlacement.copy, /One video clip is available with a paid plan/);
     const settingsShortcut = await browser.evaluate(`(() => {
       const link = document.querySelector('[data-testid="link-showcase-hype-card-settings"]');
       const rect = link?.getBoundingClientRect();
@@ -591,7 +606,7 @@ test('Showcase keeps the HYPE Card central without a Favorite Moment field', { t
       assert.equal(await browser.evaluate(`document.querySelector('[data-testid="owner-hype-card-surface"] [data-testid="button-living-card-${side}"]').getAttribute('aria-pressed')`), 'true');
     }
     assert.equal(await browser.evaluate(`document.querySelectorAll('[data-testid="owner-hype-card-surface"] [data-testid^="button-living-card-"]').length`), 4,
-      'the owner card offers Front, Videos, Stats, and Events when each is allowed');
+      'the owner card offers Front, Media, Stats, and Events when each is allowed');
     await browser.evaluate(`window.__update({ownerInvites:[{...window.__getOwnerInvite(),showHypeCard:false,showStats:false,showEvents:false,paused:true}]})`);
     await browser.wait(`document.querySelector('[data-testid="toggle-show-hype-card"]')?.checked === false`);
     await browser.evaluate(`document.querySelector('[data-testid="button-owner-hype-card-public-preview"]').click()`);

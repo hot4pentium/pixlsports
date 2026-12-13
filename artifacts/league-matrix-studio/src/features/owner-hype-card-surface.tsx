@@ -39,7 +39,7 @@ type Props = {
 
 type OwnerCardData = Pick<
   PublicAthleteFanCard | PublicAthleteInvite,
-  'athleteName' | 'teamName' | 'seasonName' | 'sport' | 'photoUrl' | 'cardAppearance' | 'videos' | 'stats' | 'events' | 'showEvents'
+  'athleteName' | 'teamName' | 'seasonName' | 'sport' | 'photoUrl' | 'cardAppearance' | 'videos' | 'mediaItems' | 'stats' | 'events' | 'showEvents'
 >;
 
 function CardSideContent({ side, card, athleteName, teamName, seasonName }: {
@@ -53,31 +53,42 @@ function CardSideContent({ side, card, athleteName, teamName, seasonName }: {
     return <NativeHypeCardFront athleteName={athleteName} teamName={teamName} seasonName={seasonName} photoUrl={card.photoUrl} appearance={card.cardAppearance} />;
   }
   if (side === 'videos') {
+    const mediaItems = card.mediaItems ?? [];
+    const photos = mediaItems.filter((item) => item.mediaType === 'photo');
+    const featuredVideo = mediaItems.find((item) => item.mediaType === 'video');
+    const legacyVideo = featuredVideo ? null : card.videos[0] ?? null;
     return (
       <section className="owner-card-side owner-card-side--videos" data-testid="owner-card-videos-side">
         <div className="owner-card-side__heading">
-          <span>Shared moments</span>
-          <h2>Videos</h2>
+          <span>Photos and one clip</span>
+          <h2>Media</h2>
         </div>
-        {card.videos.length ? (
-          <ul className="owner-card-videos">
-            {card.videos.map((video) => (
-              <li key={video.shareToken}>
-                <LivingCardVideo src={video.videoUrl} poster={video.posterUrl} token={`owner-${video.shareToken}`} active={false} />
-                <div className="owner-card-media-caption">
-                  <strong>{video.title || 'Athlete video'}</strong>
-                  <span>{video.mediaName}</span>
-                </div>
+        {photos.length > 0 && (
+          <ul className="owner-card-media-photos" aria-label="HYPE Card photos">
+            {photos.map((photo, index) => (
+              <li key={photo.id}>
+                <img src={photo.mediaUrl} alt={`${athleteName} HYPE Card photo ${index + 1}`} loading="lazy" />
               </li>
             ))}
           </ul>
-        ) : (
-          <div className="owner-card-empty" data-testid="owner-card-videos-empty">
-            <SquarePlay aria-hidden="true" />
-            <strong>Videos will appear here</strong>
-            <span>Shared athlete videos will be available on this side of the HYPE Card.</span>
-          </div>
         )}
+        {featuredVideo ? (
+          <div className="owner-card-media-video" data-testid="owner-card-media-video">
+            <LivingCardVideo src={featuredVideo.mediaUrl} token={`owner-${featuredVideo.id}`} active={false} />
+            <div className="owner-card-media-caption"><strong>Featured video</strong><span>One clip · up to 60 seconds</span></div>
+          </div>
+        ) : legacyVideo ? (
+          <div className="owner-card-media-video">
+            <LivingCardVideo src={legacyVideo.videoUrl} poster={legacyVideo.posterUrl} token={`owner-${legacyVideo.shareToken}`} active={false} />
+            <div className="owner-card-media-caption"><strong>{legacyVideo.title || 'Featured video'}</strong><span>{legacyVideo.mediaName}</span></div>
+          </div>
+        ) : photos.length === 0 ? (
+          <div className="owner-card-empty" data-testid="owner-card-media-empty">
+            <SquarePlay aria-hidden="true" />
+            <strong>Photos and a video will appear here</strong>
+            <span>Add photos or one replaceable video clip to HYPE Card Media.</span>
+          </div>
+        ) : null}
       </section>
     );
   }

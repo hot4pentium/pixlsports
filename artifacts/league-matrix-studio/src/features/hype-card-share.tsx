@@ -197,6 +197,9 @@ export async function prepareHypeCardShareMedia(
     signal?: AbortSignal;
     quality?: HypeCardShareQuality;
     onAudioCheck?: () => void;
+    maxDurationSeconds?: number;
+    includeAudio?: boolean;
+    requireAudio?: boolean;
   } = {},
 ) {
   if (!video.videoWidth || !video.videoHeight) throw new Error('The video is still loading. Try again in a moment.');
@@ -204,6 +207,9 @@ export async function prepareHypeCardShareMedia(
   const originalTime = video.currentTime;
   const wasPaused = video.paused;
   const quality = options.quality ?? 'standard';
+  const maxDurationSeconds = options.maxDurationSeconds ?? 15;
+  const includeAudio = options.includeAudio ?? true;
+  const requireAudio = options.requireAudio ?? true;
   let reportedProgress = 0;
   const reportProgress = (value: number) => {
     const next = monotonicProgress(reportedProgress, value);
@@ -212,15 +218,14 @@ export async function prepareHypeCardShareMedia(
     onProgress(next);
   };
   const expectedDuration = project.trimEnd - project.trimStart;
-  if (!Number.isFinite(expectedDuration) || expectedDuration <= 0 || expectedDuration > 15.1) {
-    throw new Error('Choose a video segment of up to 15 seconds before posting.');
+  if (!Number.isFinite(expectedDuration) || expectedDuration <= 0 || expectedDuration > maxDurationSeconds + 0.1) {
+    throw new Error(`Choose a video segment of up to ${maxDurationSeconds} seconds before posting.`);
   }
   const canvas = document.createElement('canvas');
   const context = canvas.getContext('2d');
   if (!context) throw new Error('This browser could not prepare the share video.');
-  // Run AudioContext.resume() in this synchronous entry path, while the
-  // Publish button's user activation is still available.
-  const audioSession = createAudioCaptureSession();
+  // Start audio synchronously for one-off shares while the user gesture remains active.
+  const audioSession = includeAudio ? createAudioCaptureSession() : null;
 
   try {
     reportProgress(0.01);
@@ -244,19 +249,19 @@ export async function prepareHypeCardShareMedia(
           24,
           (progress) => reportProgress((index + progress) / levels.length),
           options.signal ?? new AbortController().signal,
-          true,
+          includeAudio,
           project.trimStart,
           project.trimEnd,
           (ctx, frame) => drawContained(ctx, frame, width, height),
           {
             videoBitsPerSecond: level.bitrate,
             audioBitsPerSecond: quality === 'compact' ? 64_000 : 128_000,
-            requireAudio: true,
-            onAudioCheck: options.onAudioCheck,
-            audioSession,
+            requireAudio,
+            onAudioCheck: includeAudio ? options.onAudioCheck : undefined,
+            ...(audioSession ? { audioSession } : {}),
           },
         );
-        if (!clip.audioIncluded) {
+        if (requireAudio && !clip.audioIncluded) {
           throw audioCaptureUnavailableError();
         }
         const actualDuration = await readVideoDuration(clip.blob, options.signal);
@@ -287,7 +292,7 @@ export async function prepareHypeCardShareMedia(
       if (wasPaused) video.pause();
       else void video.play().catch(() => undefined);
     } finally {
-      await audioSession.context.close().catch(() => undefined);
+      await audioSession?.context.close().catch(() => undefined);
     }
   }
 }

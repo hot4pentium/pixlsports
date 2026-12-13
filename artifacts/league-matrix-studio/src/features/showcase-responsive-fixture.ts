@@ -23,7 +23,7 @@ const profile={role:'fan',displayName:'Parent',athleteName:'Jordan Lee',teamName
 const scenario=new URLSearchParams(location.search).get('scenario')||'linked';
 if(scenario!=='linked') Object.assign(profile,${JSON.stringify(longShowcaseLabels)});
 window.__fixtureUser={id:'responsive-owner',firstName:'Parent',unsafeMetadata:profile};
-const card={inviteToken:'responsive-athlete',...profile,showHypeCard:true,showStats:true,showEvents:true,hypesEnabled:true,paused:false,photoUrl:null,cutoutUrl:null,cardAppearance:{design:'classic',jerseyNumber:'17'},timezone:'America/New_York',seasonEndsAt:'',projectId:null,replies:[],videos:[],scheduleEvents:[],events:[],favoriteMoment:null,liveScoreboard:null,liveTaps:{active:false,gameId:null,cheers:[],seasonCheers:[]},stats:{record:{wins:3,losses:1,ties:0},gamesPlayed:4,score:14,stats:{goals:7},games:[]}};
+const card={inviteToken:'responsive-athlete',...profile,showHypeCard:true,showStats:true,showEvents:true,hypesEnabled:true,paused:false,photoUrl:null,cutoutUrl:null,cardAppearance:{design:'classic',jerseyNumber:'17'},timezone:'America/New_York',seasonEndsAt:'',projectId:null,replies:[],videos:[],mediaItems:[],scheduleEvents:[],events:[],favoriteMoment:null,liveScoreboard:null,liveTaps:{active:false,gameId:null,cheers:[],seasonCheers:[]},stats:{record:{wins:3,losses:1,ties:0},gamesPlayed:4,score:14,stats:{goals:7},games:[]}};
 const publicCardToken='responsive-public';
 const ownerCards=scenario==='missing'?[]:scenario==='ambiguous'?
   [{...card,seasonName:profile.seasonName+' · Regional qualification'},{...card,inviteToken:'responsive-alternate',seasonName:profile.seasonName+' · National championship'}]:
@@ -51,6 +51,7 @@ window.fetch=async(input,init)=>{
     data={...card,inviteToken:path.split('/').at(-2)};
   }
   else if(path.endsWith('/projects')||path.endsWith('/hypes')||path.endsWith('/public-shoutouts')||path.endsWith('/live-tap-access-links')||path.endsWith('/hype-card-shares')) data=[];
+  else if(path.endsWith('/account/access')) data={paid:false};
   else if(path.endsWith('/editor-access')) data={status:'not_invited',emailAddress:null,projectId:null,updatedAt:null};
   else {window.__unexpectedRequests.push(path);throw new Error('Unstubbed geometry request: '+path);}
   return new Response(JSON.stringify(data),{headers:{'Content-Type':'application/json'}});

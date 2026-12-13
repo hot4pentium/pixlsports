@@ -390,6 +390,7 @@ function makeFixtureServer() {
           photoUrl: null,
           hypeCard: null,
           videos: [],
+          mediaItems: [],
           stats: finalGame && finalShare ? {
             athleteName: finalShare.athleteName,
             sport: 'basketball',

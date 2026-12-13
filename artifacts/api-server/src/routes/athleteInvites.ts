@@ -1,5 +1,5 @@
 import { createHash, randomBytes, randomUUID } from "crypto";
-import { and, count, desc, eq, gt, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gt, inArray, isNull, sql } from "drizzle-orm";
 import { Router, type IRouter } from "express";
 import {
   CreateAthleteInviteBody,
@@ -34,6 +34,7 @@ import {
   UpdateAthleteInviteAppearanceResponse,
 } from "@workspace/api-zod";
 import {
+  athleteCardMediaTable,
   athleteInvitesTable,
   athleteInviteHypesTable,
   athleteInviteLiveTapsTable,
@@ -75,6 +76,20 @@ const router: IRouter = Router();
 const photoStorage = new ObjectStorageService();
 
 type InviteRow = typeof athleteInvitesTable.$inferSelect;
+
+async function athleteCardMediaItems(invite: InviteRow) {
+  const rows = await db.select().from(athleteCardMediaTable)
+    .where(eq(athleteCardMediaTable.inviteId, invite.id))
+    .orderBy(asc(athleteCardMediaTable.mediaType), asc(athleteCardMediaTable.createdAt));
+  return rows.map((media) => ({
+    id: media.id,
+    mediaType: media.mediaType as "photo" | "video",
+    mediaUrl: `/api/athlete-invites/${encodeURIComponent(invite.publicToken)}/media/${media.id}`,
+    contentType: media.contentType,
+    durationMs: media.durationMs,
+    createdAt: media.createdAt,
+  }));
+}
 
 async function validateProject(
   projectId: string | null,
@@ -476,7 +491,7 @@ async function availableAthleteEvents(ownerClerkUserId: string, timezone?: strin
 
 async function publicAthleteInviteData(invite: InviteRow, isOwner: boolean) {
   const maxHighlightVideos = 3;
-  const [trackerProject, latestImages, videos, liveShare, events] = await Promise.all([
+  const [trackerProject, latestImages, videos, liveShare, events, mediaItems] = await Promise.all([
     invite.showStats && invite.trackerProjectId
       ? validateProject(invite.trackerProjectId, invite.ownerClerkUserId, "stat-tracker")
       : invite.showStats
@@ -508,6 +523,7 @@ async function publicAthleteInviteData(invite: InviteRow, isOwner: boolean) {
       )).then(([share]) => share ?? null)
       : Promise.resolve(null),
     invite.showEvents ? availableAthleteEvents(invite.ownerClerkUserId, invite.timezone) : Promise.resolve([]),
+    invite.showHypeCard || isOwner ? athleteCardMediaItems(invite) : Promise.resolve([]),
   ]);
   const latestImage = latestImages[0] ?? null;
   const latestVideo = videos[0] ?? null;
@@ -529,6 +545,7 @@ async function publicAthleteInviteData(invite: InviteRow, isOwner: boolean) {
     trackerProject?.updatedAt.getTime() ?? 0,
     latestImage?.createdAt.getTime() ?? 0,
     latestVideo?.createdAt.getTime() ?? 0,
+    ...mediaItems.map((item) => item.createdAt.getTime()),
   ));
   const liveGame = liveShare
     && liveShare.game
@@ -587,6 +604,7 @@ async function publicAthleteInviteData(invite: InviteRow, isOwner: boolean) {
       createdAt: latestImage.createdAt,
     } : null,
     videos: videos.map(athleteVideoResponse),
+    mediaItems,
     stats,
     scheduleEvents: [],
     events,
@@ -640,6 +658,7 @@ async function ownedInviteResponse(invite: InviteRow) {
       ? `/api/athlete-invites/${invite.publicToken}/photo/image?role=cutout&v=${athletePhotoRevision(invite.cutoutObjectPath)}`
       : null,
     photoRevision: athletePhotoRevision(invite.photoObjectPath),
+    mediaItems: await athleteCardMediaItems(invite),
     cardAppearance: invite.cardAppearance ?? null,
     events: invite.showEvents ? await availableAthleteEvents(invite.ownerClerkUserId, invite.timezone) : [],
     createdAt: invite.createdAt,

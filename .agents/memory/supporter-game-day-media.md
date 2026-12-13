@@ -21,11 +21,11 @@ Record Moments should not add a music bed under the selected action. A short, op
 
 **How to apply:** Keep added audio out of the exported action segment. Keep any intro cue short, user-controllable, and faded out before the original clip audio starts.
 
-Videos explicitly added to the HYPE Card from Record Moments should stay there until the owner removes or replaces them. Keep that permanent three-slot card media separate from expiring one-off video shares.
+The HYPE Card Media section has one permanent video slot for a single clip up to 60 seconds. Keep it separate from expiring one-off video shares.
 
-**Why:** The user chose “stay until replaced” for HYPE Card videos.
+**Why:** The user chose one replaceable clip rather than a multi-video tab or montage.
 
-**How to apply:** Delete stored video and poster objects when a card video is replaced or removed; do not expire it automatically. Preserve existing expiration behavior for one-off shares.
+**How to apply:** Delete stored video objects when the owner replaces or removes the clip; do not expire it automatically. Preserve existing expiration behavior for one-off shares.
 
 When the proposed two-month paid pass ends, hosted HYPE Card videos remain stored but are greyed out and unavailable; Live Taps QR access stops, and the rest of the app returns to the free options.
 

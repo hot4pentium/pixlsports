@@ -2140,6 +2140,118 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "404":
           $ref: "#/components/responses/NotFound"
+  /athlete-invites/{inviteToken}/media/upload-url:
+    parameters:
+      - $ref: "#/components/parameters/AthleteInviteToken"
+    post:
+      operationId: requestAthleteCardMediaUploadUrl
+      tags: [athlete-invites]
+      summary: Request an owner-only HYPE Card Media upload
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AthleteCardMediaUploadInput"
+      responses:
+        "200":
+          description: Presigned private upload URL and claim id
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AthleteCardMediaUpload"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: Paid access is required for video uploads
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: The photo limit or active video upload slot is already reached
+  /athlete-invites/{inviteToken}/media:
+    parameters:
+      - $ref: "#/components/parameters/AthleteInviteToken"
+    put:
+      operationId: confirmAthleteCardMedia
+      tags: [athlete-invites]
+      summary: Confirm a completed HYPE Card Media upload
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AthleteCardMediaConfirmInput"
+      responses:
+        "200":
+          description: Confirmed HYPE Card Media item
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AthleteCardMediaItem"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: Paid access is required for video uploads
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: The media limit or paid entitlement changed during upload
+  /athlete-invites/{inviteToken}/media/upload-claims/{uploadClaimId}:
+    parameters:
+      - $ref: "#/components/parameters/AthleteInviteToken"
+      - name: uploadClaimId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    delete:
+      operationId: cancelAthleteCardMediaUpload
+      tags: [athlete-invites]
+      summary: Cancel a pending HYPE Card Media upload
+      responses:
+        "204":
+          description: Pending upload cancelled
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /athlete-invites/{inviteToken}/media/{mediaId}:
+    parameters:
+      - $ref: "#/components/parameters/AthleteInviteToken"
+      - name: mediaId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      operationId: serveAthleteCardMedia
+      tags: [athlete-invites]
+      summary: Serve a public or owner-visible HYPE Card Media item
+      responses:
+        "200":
+          description: HYPE Card Media bytes
+          content:
+            image/webp:
+              schema: { type: string, format: binary }
+            video/mp4:
+              schema: { type: string, format: binary }
+            video/webm:
+              schema: { type: string, format: binary }
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      operationId: deleteAthleteCardMedia
+      tags: [athlete-invites]
+      summary: Remove an owner-managed HYPE Card Media item
+      responses:
+        "204":
+          description: Media item removed
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
   /athlete-invites/{inviteToken}/photo/image:
     parameters:
       - $ref: "#/components/parameters/AthleteInviteToken"
@@ -4875,7 +4987,7 @@ components:
           $ref: "#/components/schemas/HypeCardAppearance"
     OwnedAthleteInvite:
       type: object
-      required: [inviteToken, athleteName, teamName, seasonName, seasonEndsAt, sport, timezone, trackerProjectId, scheduleProjectId, showHypeCard, showStats, showSchedule, showEvents, hypesEnabled, paused, liveTrackerShareToken, photoUrl, events, createdAt, updatedAt]
+      required: [inviteToken, athleteName, teamName, seasonName, seasonEndsAt, sport, timezone, trackerProjectId, scheduleProjectId, showHypeCard, showStats, showSchedule, showEvents, hypesEnabled, paused, liveTrackerShareToken, photoUrl, events, mediaItems, createdAt, updatedAt]
       properties:
         liveTaps:
           $ref: "#/components/schemas/AthleteInviteLiveTaps"
@@ -4906,6 +5018,10 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/AthleteInviteEventSummary"
+        mediaItems:
+          type: array
+          items:
+            $ref: "#/components/schemas/AthleteCardMediaItem"
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
     AthleteInviteEventSummary:
@@ -5140,7 +5256,7 @@ components:
         - $ref: "#/components/schemas/AthleteInviteLiveSession"
     PublicAthleteInvite:
       type: object
-      required: [inviteToken, athleteName, teamName, seasonName, seasonEndsAt, sport, photoUrl, hypeCard, videos, stats, scheduleEvents, showEvents, events, replies, liveGame, liveTaps, updatedAt, favoriteMoment]
+      required: [inviteToken, athleteName, teamName, seasonName, seasonEndsAt, sport, photoUrl, hypeCard, videos, mediaItems, stats, scheduleEvents, showEvents, events, replies, liveGame, liveTaps, updatedAt, favoriteMoment]
       properties:
         inviteToken: { type: string }
         athleteName: { type: string }
@@ -5166,6 +5282,10 @@ components:
           maxItems: 10
           items:
             $ref: "#/components/schemas/AthleteInviteVideo"
+        mediaItems:
+          type: array
+          items:
+            $ref: "#/components/schemas/AthleteCardMediaItem"
         stats:
           anyOf:
             - $ref: "#/components/schemas/HypeCardShareStats"
@@ -5217,6 +5337,35 @@ components:
       properties:
         photoUrl: { type: ["string", "null"] }
         photoRevision: { type: ["string", "null"] }
+    AthleteCardMediaUploadInput:
+      type: object
+      required: [mediaType, contentType, size]
+      properties:
+        mediaType: { type: string, enum: [photo, video] }
+        contentType: { type: string, maxLength: 100 }
+        size: { type: integer, minimum: 1, maximum: 36700160 }
+        durationMs: { type: integer, minimum: 1, maximum: 60000 }
+    AthleteCardMediaUpload:
+      type: object
+      required: [uploadUrl, uploadClaimId]
+      properties:
+        uploadUrl: { type: string, format: uri }
+        uploadClaimId: { type: string, format: uuid }
+    AthleteCardMediaConfirmInput:
+      type: object
+      required: [uploadClaimId]
+      properties:
+        uploadClaimId: { type: string, format: uuid }
+    AthleteCardMediaItem:
+      type: object
+      required: [id, mediaType, mediaUrl, contentType, durationMs, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        mediaType: { type: string, enum: [photo, video] }
+        mediaUrl: { type: string }
+        contentType: { type: string }
+        durationMs: { type: ["integer", "null"] }
+        createdAt: { type: string, format: date-time }
     AthleteInviteManifest:
       type: object
       required: [id, name, short_name, start_url, scope, display, icons]
@@ -5976,7 +6125,7 @@ components:
         confirmPublish: { type: boolean, description: Must be true when an update makes a private or paused card public. }
     PublicAthleteFanCard:
       type: object
-      required: [inviteToken, athleteName, teamName, seasonName, seasonEndsAt, sport, timezone, photoUrl, hypeCard, videos, stats, scheduleEvents, showEvents, events, replies, liveScoreboard, liveTaps, hypesEnabled, updatedAt, favoriteMoment]
+      required: [inviteToken, athleteName, teamName, seasonName, seasonEndsAt, sport, timezone, photoUrl, hypeCard, videos, mediaItems, stats, scheduleEvents, showEvents, events, replies, liveScoreboard, liveTaps, hypesEnabled, updatedAt, favoriteMoment]
       properties:
         inviteToken: { type: string }
         hypesEnabled: { type: boolean }
@@ -6007,6 +6156,10 @@ components:
           maxItems: 10
           items:
             $ref: "#/components/schemas/AthleteInviteVideo"
+        mediaItems:
+          type: array
+          items:
+            $ref: "#/components/schemas/AthleteCardMediaItem"
         stats:
           anyOf:
             - $ref: "#/components/schemas/HypeCardShareStats"

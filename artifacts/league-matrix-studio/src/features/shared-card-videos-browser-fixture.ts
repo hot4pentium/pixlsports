@@ -20,7 +20,7 @@ window.fetch=async(input,init)=>{
    inviteToken:'phone-videos',athleteName:'Jordan',teamName:'City Hoops',seasonName:'Fall season',
    seasonEndsAt:new Date(Date.now()+86400000*90).toISOString(),timezone:'UTC',sport:'basketball',
    hypesEnabled:false,photoUrl:null,cutoutUrl:null,hypeCard:null,cardAppearance:null,
-   videos,stats:null,scheduleEvents:[],showEvents:true,events:[],replies:[],liveScoreboard:null,
+    videos,mediaItems:[],stats:null,scheduleEvents:[],showEvents:true,events:[],replies:[],liveScoreboard:null,
    liveTaps:{active:false,gameId:null,cheers:[],seasonCheers:[]}
   }),{headers:{'Content-Type':'application/json'}});
  }

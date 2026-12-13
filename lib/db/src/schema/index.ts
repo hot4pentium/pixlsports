@@ -1,4 +1,5 @@
 export * from "./athleteLiveTapCompletions";
+export * from "./athleteCardMedia";
 export * from "./nativeAccountDeletions";
 export * from "./nativeAccounts";
 export * from "./nativeAccountLinks";
