@@ -56,6 +56,7 @@ import {
 } from "@workspace/db";
 import { getApnsConfig } from "../lib/apns";
 import { nativeAthletePhoto } from "../lib/nativeAthletePhoto";
+import { nativeHypeCardMedia } from "../lib/nativeHypeCardMedia";
 import { checkPhotoStorageReadiness, photoStorageUnavailableMessage } from "../lib/photoStorageReadiness";
 import { nativePhotoFailureResponse, type NativePhotoOperation } from "../lib/nativeAthletePhotoDiagnostics";
 import { GetNativeAthletePhotoStateResponse, RemoveNativeAthletePhotoBody } from "@workspace/api-zod";
@@ -528,6 +529,50 @@ nativeAccountLinkRouter.delete("/supporter/hype-card/athlete-photo", handle(asyn
   if (!parsed.success) throw new NativeLinkError(400, "Refresh the athlete photo before removing it.");
   res.json(GetNativeAthletePhotoStateResponse.parse(await nativeAthletePhoto.remove(identity(res), parsed.data)));
 }, "remove"));
+nativeAccountLinkRouter.get("/supporter/hype-card/media", handle(async (_req, res) => {
+  res.set("Cache-Control", "no-store");
+  res.json(await nativeHypeCardMedia.state(identity(res)));
+}));
+nativeAccountLinkRouter.put("/supporter/hype-card/media", handle(async (req, res) => {
+  const mediaType = req.get("X-Media-Type");
+  const rawDuration = req.get("X-Duration-Ms");
+  const durationMs = rawDuration === undefined ? undefined : Number(rawDuration);
+  if ((mediaType !== "photo" && mediaType !== "video")
+    || (rawDuration !== undefined && (
+      durationMs === undefined || !Number.isSafeInteger(durationMs) || durationMs < 1
+    ))) {
+    throw new NativeLinkError(400, "Choose a valid photo or video for HYPE Card Media.");
+  }
+  await limitNativeLinkAction(JSON.stringify(identity(res)), "hype-card-media-upload", 20);
+  await new Promise<void>((resolve, reject) => {
+    raw({ type: ["image/jpeg", "image/png", "image/webp", "video/mp4"], limit: "36mb" })(req, res, (error) => {
+      if (error) reject(new NativeLinkError(400, "Choose a photo up to 5 MB or an MP4 video up to 35 MB."));
+      else resolve();
+    });
+  });
+  if (!Buffer.isBuffer(req.body) || !req.body.length) {
+    throw new NativeLinkError(400, "The selected media file is empty.");
+  }
+  const saved = await nativeHypeCardMedia.save(identity(res), {
+    mediaType,
+    contentType: req.get("content-type")?.split(";")[0] ?? "",
+    ...(durationMs !== undefined ? { durationMs } : {}),
+  }, req.body);
+  res.json(saved);
+}));
+nativeAccountLinkRouter.delete("/supporter/hype-card/media/:mediaId", handle(async (req, res) => {
+  const mediaId = z.uuid().safeParse(req.params.mediaId);
+  if (!mediaId.success) throw new NativeLinkError(404, "HYPE Card media not found.");
+  await nativeHypeCardMedia.remove(identity(res), mediaId.data);
+  res.status(204).send();
+}));
+nativeAccountLinkRouter.get("/supporter/hype-card/media/:mediaId/content", handle(async (req, res) => {
+  const mediaId = z.uuid().safeParse(req.params.mediaId);
+  if (!mediaId.success) { res.status(404).end(); return; }
+  const result = await nativeHypeCardMedia.content(identity(res), mediaId.data);
+  if (!result) { res.status(404).end(); return; }
+  res.set("Cache-Control", "private, no-store").type(result.contentType).send(result.contents);
+}));
 nativeAccountLinkRouter.get("/supporter/hype-card/photo", handle(async (_req, res) => {
   const photo = await loadNativeSupporterHypeCardPhoto(identity(res), "photo");
   if (!photo) { res.status(404).end(); return; }

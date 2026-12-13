@@ -7,7 +7,7 @@ import CoreImage.CIFilterBuiltins
 private enum NativeHypeCardSide: String, CaseIterable, Identifiable, Equatable {
     case front = "Front"
     case stats = "Stats"
-    case videos = "Videos"
+    case media = "Media"
     case events = "Events"
 
     var id: String { rawValue }
@@ -16,7 +16,7 @@ private enum NativeHypeCardSide: String, CaseIterable, Identifiable, Equatable {
         switch self {
         case .front: "rectangle.portrait"
         case .stats: "chart.bar.fill"
-        case .videos: "play.rectangle"
+        case .media: "photo.on.rectangle.angled"
         case .events: "calendar"
         }
     }
@@ -425,6 +425,9 @@ struct SupporterHypeCardView: View {
             publicCardContent(card)
             if !isShowingPublicPreview {
                 editAthleteDetailsButton
+                if !isPublicRecipient, let clerk, settings != nil {
+                    NativeHypeCardMediaSection(clerk: clerk)
+                }
                 if let cheers = card.liveTaps {
                     NativeFanCheersView(summary: cheers)
                 }
@@ -476,6 +479,9 @@ struct SupporterHypeCardView: View {
                     privatePhoto: privatePhoto
                 )
                 editAthleteDetailsButton
+                if let clerk, settings != nil {
+                    NativeHypeCardMediaSection(clerk: clerk)
+                }
                 if let cheers = privateCard.liveTaps {
                     NativeFanCheersView(summary: cheers)
                 }
@@ -658,7 +664,7 @@ struct SupporterHypeCardView: View {
     private var availableSides: [NativeHypeCardSide] {
         if isPublicRecipient {
             guard let card else { return [.front] }
-            var sides: [NativeHypeCardSide] = [.front, .videos]
+            var sides: [NativeHypeCardSide] = [.front, .media]
             if card.stats != nil {
                 sides.append(.stats)
             }
@@ -669,7 +675,7 @@ struct SupporterHypeCardView: View {
         }
         if isShowingPublicPreview {
             guard publicPreviewCard != nil else { return [.front] }
-            var sides: [NativeHypeCardSide] = [.front, .videos]
+            var sides: [NativeHypeCardSide] = [.front, .media]
             if settings?.showStats == true {
                 sides.append(.stats)
             }
@@ -681,7 +687,7 @@ struct SupporterHypeCardView: View {
         guard let card, settings?.showHypeCard == true, settings?.paused == false else {
             return [.front]
         }
-        var sides: [NativeHypeCardSide] = [.front, .videos]
+        var sides: [NativeHypeCardSide] = [.front, .media]
         if settings?.showStats == true, card.stats != nil {
             sides.append(.stats)
         }
@@ -890,8 +896,8 @@ struct SupporterHypeCardView: View {
             } else {
                 emptySide(title: "Stats are unavailable", detail: "The card owner has not enabled finalized stats.")
             }
-        case .videos:
-            videosSide(card)
+        case .media:
+            mediaSide(card)
         case .events:
             if (isPublicRecipient || settings?.showEvents == true), card.showEvents {
                 eventsSide(card)
@@ -1515,65 +1521,98 @@ struct SupporterHypeCardView: View {
         .background(SupporterHomeColors.background.opacity(0.55), in: RoundedRectangle(cornerRadius: 16))
     }
 
-    private func videosSide(_ card: NativePublicHypeCard) -> some View {
+    private func mediaSide(_ card: NativePublicHypeCard) -> some View {
+        let items = card.mediaItems ?? []
+        let photos = items.filter { $0.mediaType == "photo" }
+        let video = items.first { $0.mediaType == "video" }
         VStack(alignment: .leading, spacing: 14) {
-            SupporterEyebrow(text: "Shared moments", color: SupporterHomeColors.accent)
-            Text("Videos")
+            SupporterEyebrow(text: "Photos and one video", color: SupporterHomeColors.accent)
+            Text("Media")
                 .font(.title2.weight(.black))
                 .foregroundStyle(.white)
 
-            if let videoPlayer {
-                VideoPlayer(player: videoPlayer)
-                    .frame(height: 240)
-                    .clipShape(RoundedRectangle(cornerRadius: 18))
-                    .accessibilityIdentifier("native-hype-card-video-player")
+            if photos.isEmpty && video == nil {
+                emptySide(title: "Media will appear here", detail: "Photos and one replaceable video clip will appear on this side of the HYPE Card.")
             }
+
+            if !photos.isEmpty {
+                Text("Photos")
+                    .font(.headline.weight(.bold))
+                    .foregroundStyle(.white)
+                ForEach(photos) { photo in
+                    if let mediaUrl = photo.mediaUrl, let url = publicMediaURL(mediaUrl) {
+                        AsyncImage(url: url) { phase in
+                            switch phase {
+                            case .success(let image):
+                                image.resizable().scaledToFit()
+                            case .failure:
+                                Label("Photo unavailable", systemImage: "photo")
+                                    .foregroundStyle(SupporterHomeColors.muted)
+                                    .frame(maxWidth: .infinity, minHeight: 110)
+                            case .empty:
+                                ProgressView()
+                                    .tint(SupporterHomeColors.accent)
+                                    .frame(maxWidth: .infinity, minHeight: 110)
+                            @unknown default:
+                                EmptyView()
+                            }
+                        }
+                        .frame(maxWidth: .infinity, maxHeight: 340)
+                        .clipShape(RoundedRectangle(cornerRadius: 16))
+                        .accessibilityIdentifier("native-hype-card-media-photo-\(photo.id)")
+                    }
+                }
+            }
+
+            if let video {
+                Text("Video")
+                    .font(.headline.weight(.bold))
+                    .foregroundStyle(.white)
+                Button {
+                    play(video)
+                } label: {
+                    HStack(spacing: 12) {
+                        Image(systemName: selectedVideoToken == video.id ? "pause.fill" : "play.fill")
+                            .font(.headline)
+                            .foregroundStyle(SupporterHomeColors.accent)
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("One video clip")
+                                .font(.subheadline.weight(.bold))
+                                .foregroundStyle(.white)
+                            Text("Tap to play")
+                                .font(.caption)
+                                .foregroundStyle(SupporterHomeColors.muted)
+                        }
+                        Spacer()
+                    }
+                    .padding(14)
+                    .background(SupporterHomeColors.background.opacity(0.55), in: RoundedRectangle(cornerRadius: 16))
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("native-hype-card-media-video-\(video.id)")
+                if let videoPlayer, selectedVideoToken == video.id {
+                    VideoPlayer(player: videoPlayer)
+                        .frame(height: 240)
+                        .clipShape(RoundedRectangle(cornerRadius: 18))
+                        .accessibilityIdentifier("native-hype-card-media-video-player")
+                }
+            }
+
             if let mediaErrorMessage {
                 Text(mediaErrorMessage)
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.red)
-            }
-            if card.videos.isEmpty {
-                emptySide(title: "Videos will appear here", detail: "Shared athlete videos will be available on this side of the HYPE Card.")
-            } else {
-                ForEach(card.videos) { video in
-                    Button {
-                        play(video)
-                    } label: {
-                        HStack(spacing: 12) {
-                            Image(systemName: selectedVideoToken == video.id ? "pause.fill" : "play.fill")
-                                .font(.headline)
-                                .foregroundStyle(SupporterHomeColors.accent)
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(video.title)
-                                    .font(.subheadline.weight(.bold))
-                                    .foregroundStyle(.white)
-                                    .multilineTextAlignment(.leading)
-                                Text(video.mediaName)
-                                    .font(.caption)
-                                    .foregroundStyle(SupporterHomeColors.muted)
-                            }
-                            Spacer()
-                            Image(systemName: "arrow.up.right")
-                                .foregroundStyle(SupporterHomeColors.muted)
-                        }
-                        .padding(14)
-                        .background(SupporterHomeColors.background.opacity(0.55), in: RoundedRectangle(cornerRadius: 16))
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("native-hype-card-video-\(video.id)")
-                }
             }
         }
         .padding(18)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(SupporterHomeColors.panel, in: RoundedRectangle(cornerRadius: 22))
         .supporterSurfaceShadow()
-        .accessibilityIdentifier("native-hype-card-videos")
+        .accessibilityIdentifier("native-hype-card-media")
     }
 
-    private func play(_ video: NativeHypeVideo) {
-        guard let url = publicMediaURL(video.videoUrl) else {
+    private func play(_ video: NativeHypeCardMediaItem) {
+        guard let mediaUrl = video.mediaUrl, let url = publicMediaURL(mediaUrl) else {
             mediaErrorMessage = "This video can’t be opened from the configured PIXL server."
             return
         }

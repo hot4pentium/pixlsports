@@ -1700,6 +1700,100 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           description: The selected card or photo revision changed
+  /native/supporter/hype-card/media:
+    get:
+      operationId: getNativeSupporterHypeCardMedia
+      tags: [athlete-invites]
+      summary: List Media attached to the selected athlete's HYPE Card
+      description: Requires native bearer authentication. Returns gallery items and the photo limit for the linked, selected athlete.
+      responses:
+        "200":
+          description: Current Media and plan limits
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NativeHypeCardMediaState" }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    put:
+      operationId: saveNativeSupporterHypeCardMedia
+      tags: [athlete-invites]
+      summary: Add a gallery photo or replace the single HYPE Card video
+      description: Requires native bearer authentication. Photos are sanitized before private storage. Video uploads must include audio and be no longer than 60 seconds.
+      parameters:
+        - in: header
+          name: X-Media-Type
+          required: true
+          schema: { type: string, enum: [photo, video] }
+        - in: header
+          name: X-Duration-Ms
+          required: false
+          schema: { type: integer, minimum: 1, maximum: 60000 }
+      requestBody:
+        required: true
+        content:
+          image/jpeg:
+            schema: { $ref: "#/components/schemas/NativeHypeCardMediaUpload" }
+          image/png:
+            schema: { $ref: "#/components/schemas/NativeHypeCardMediaUpload" }
+          image/webp:
+            schema: { $ref: "#/components/schemas/NativeHypeCardMediaUpload" }
+          video/mp4:
+            schema: { $ref: "#/components/schemas/NativeHypeCardMediaUpload" }
+      responses:
+        "200":
+          description: Saved Media item
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NativeHypeCardMediaItem" }
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: A paid plan is required for a video clip
+        "409":
+          description: The gallery photo limit has been reached
+  /native/supporter/hype-card/media/{mediaId}:
+    parameters:
+      - in: path
+        name: mediaId
+        required: true
+        schema: { type: string, format: uuid }
+    delete:
+      operationId: removeNativeSupporterHypeCardMedia
+      tags: [athlete-invites]
+      summary: Remove one Media item from the selected athlete's HYPE Card
+      responses:
+        "204":
+          description: Media removed
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /native/supporter/hype-card/media/{mediaId}/content:
+    parameters:
+      - in: path
+        name: mediaId
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      operationId: getNativeSupporterHypeCardMediaContent
+      tags: [athlete-invites]
+      summary: Read a private Media item through the authenticated iPhone account
+      responses:
+        "200":
+          description: Private photo or video bytes
+          content:
+            image/webp:
+              schema: { type: string, format: binary }
+            video/mp4:
+              schema: { type: string, format: binary }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
   /native/supporter/hype-card/identity:
     post:
       operationId: correctNativeSupporterHypeCardIdentity
@@ -6102,6 +6196,29 @@ components:
       type: string
       format: binary
       description: JPEG, PNG, or WebP bytes, at most 5 MB before server sanitization
+    NativeHypeCardMediaState:
+      type: object
+      required: [items, photoLimit, paid]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/NativeHypeCardMediaItem" }
+        photoLimit: { type: integer, enum: [3, 10] }
+        paid: { type: boolean }
+    NativeHypeCardMediaItem:
+      type: object
+      required: [id, mediaType, contentType, size, durationMs, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        mediaType: { type: string, enum: [photo, video] }
+        contentType: { type: string, enum: [image/webp, video/mp4] }
+        size: { type: integer, minimum: 1 }
+        durationMs: { type: [integer, "null"], minimum: 1, maximum: 60000 }
+        createdAt: { type: string, format: date-time }
+    NativeHypeCardMediaUpload:
+      type: string
+      format: binary
+      description: JPEG, PNG, or WebP photos up to 5 MB, or MP4 video up to 35 MB
     NativeSupporterHypeCardSettings:
       type: object
       required: [showHypeCard, showStats, showEvents, paused, favoriteMoment, revision]

@@ -115,6 +115,8 @@ import type {
   NativeAthletePhotoExpectation,
   NativeHypeCardIdentityCorrection,
   NativeHypeCardIdentityCorrectionResult,
+  NativeHypeCardMediaItem,
+  NativeHypeCardMediaState,
   NativeLinkChallengeInput,
   NativeLinkCodeInput,
   NativeLinkDecisionInput,
@@ -6783,6 +6785,324 @@ export function useGetNativeAthletePhotoImage<TData = Awaited<ReturnType<typeof 
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
   const queryOptions = getGetNativeAthletePhotoImageQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetNativeSupporterHypeCardMediaUrl = () => {
+
+
+
+
+  return `/api/native/supporter/hype-card/media`
+}
+
+/**
+ * Requires native bearer authentication. Returns gallery items and the photo limit for the linked, selected athlete.
+ * @summary List Media attached to the selected athlete's HYPE Card
+ */
+export const getNativeSupporterHypeCardMedia = async ( options?: Parameters<typeof customFetch>[1]): Promise<NativeHypeCardMediaState> => {
+
+  return customFetch<NativeHypeCardMediaState>(getGetNativeSupporterHypeCardMediaUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetNativeSupporterHypeCardMediaQueryKey = () => {
+    return [
+    `/api/native/supporter/hype-card/media`
+    ] as const;
+    }
+
+
+export const getGetNativeSupporterHypeCardMediaQueryOptions = <TData = Awaited<ReturnType<typeof getNativeSupporterHypeCardMedia>>, TError = ErrorType<UnauthorizedResponse | NotFoundResponse>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getNativeSupporterHypeCardMedia>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetNativeSupporterHypeCardMediaQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getNativeSupporterHypeCardMedia>>> = ({ signal }) => getNativeSupporterHypeCardMedia({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getNativeSupporterHypeCardMedia>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetNativeSupporterHypeCardMediaQueryResult = NonNullable<Awaited<ReturnType<typeof getNativeSupporterHypeCardMedia>>>
+export type GetNativeSupporterHypeCardMediaQueryError = ErrorType<UnauthorizedResponse | NotFoundResponse>
+
+
+/**
+ * @summary List Media attached to the selected athlete's HYPE Card
+ */
+
+export function useGetNativeSupporterHypeCardMedia<TData = Awaited<ReturnType<typeof getNativeSupporterHypeCardMedia>>, TError = ErrorType<UnauthorizedResponse | NotFoundResponse>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getNativeSupporterHypeCardMedia>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetNativeSupporterHypeCardMediaQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSaveNativeSupporterHypeCardMediaUrl = () => {
+
+
+
+
+  return `/api/native/supporter/hype-card/media`
+}
+
+/**
+ * Requires native bearer authentication. Photos are sanitized before private storage. Video uploads must include audio and be no longer than 60 seconds.
+ * @summary Add a gallery photo or replace the single HYPE Card video
+ */
+export const saveNativeSupporterHypeCardMedia = async (saveNativeSupporterHypeCardMediaBody: Blob, options?: Parameters<typeof customFetch>[1]): Promise<NativeHypeCardMediaItem> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<NativeHypeCardMediaItem>(getSaveNativeSupporterHypeCardMediaUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'image/jpeg', ...getHeaders(options?.headers) },
+    body: saveNativeSupporterHypeCardMediaBody
+  }
+);}
+
+
+
+
+
+export const getSaveNativeSupporterHypeCardMediaMutationKey = () => ['saveNativeSupporterHypeCardMedia'] as const;
+
+export const getSaveNativeSupporterHypeCardMediaMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveNativeSupporterHypeCardMedia>>, TError,SaveNativeSupporterHypeCardMediaMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof saveNativeSupporterHypeCardMedia>>, TError,SaveNativeSupporterHypeCardMediaMutationVariables, TContext> => {
+
+const mutationKey = getSaveNativeSupporterHypeCardMediaMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof saveNativeSupporterHypeCardMedia>>, SaveNativeSupporterHypeCardMediaMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  saveNativeSupporterHypeCardMedia(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SaveNativeSupporterHypeCardMediaMutationResult = NonNullable<Awaited<ReturnType<typeof saveNativeSupporterHypeCardMedia>>>
+    export type SaveNativeSupporterHypeCardMediaMutationBody = BodyType<Blob>
+    export type SaveNativeSupporterHypeCardMediaMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | void>
+    export type SaveNativeSupporterHypeCardMediaMutationVariables = {data: BodyType<Blob>}
+
+    /**
+ * @summary Add a gallery photo or replace the single HYPE Card video
+ */
+export const useSaveNativeSupporterHypeCardMedia = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveNativeSupporterHypeCardMedia>>, TError,SaveNativeSupporterHypeCardMediaMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof saveNativeSupporterHypeCardMedia>>,
+        TError,
+        SaveNativeSupporterHypeCardMediaMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSaveNativeSupporterHypeCardMediaMutationOptions(options));
+    }
+
+export const getRemoveNativeSupporterHypeCardMediaUrl = (mediaId: string,) => {
+
+
+
+
+  return `/api/native/supporter/hype-card/media/${mediaId}`
+}
+
+/**
+ * @summary Remove one Media item from the selected athlete's HYPE Card
+ */
+export const removeNativeSupporterHypeCardMedia = async (mediaId: string, options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+  return customFetch<void>(getRemoveNativeSupporterHypeCardMediaUrl(mediaId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getRemoveNativeSupporterHypeCardMediaMutationKey = () => ['removeNativeSupporterHypeCardMedia'] as const;
+
+export const getRemoveNativeSupporterHypeCardMediaMutationOptions = <TError = ErrorType<UnauthorizedResponse | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeNativeSupporterHypeCardMedia>>, TError,RemoveNativeSupporterHypeCardMediaMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof removeNativeSupporterHypeCardMedia>>, TError,RemoveNativeSupporterHypeCardMediaMutationVariables, TContext> => {
+
+const mutationKey = getRemoveNativeSupporterHypeCardMediaMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof removeNativeSupporterHypeCardMedia>>, RemoveNativeSupporterHypeCardMediaMutationVariables> = (props) => {
+          const {mediaId} = props ?? {};
+
+          return  removeNativeSupporterHypeCardMedia(mediaId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RemoveNativeSupporterHypeCardMediaMutationResult = NonNullable<Awaited<ReturnType<typeof removeNativeSupporterHypeCardMedia>>>
+
+    export type RemoveNativeSupporterHypeCardMediaMutationError = ErrorType<UnauthorizedResponse | NotFoundResponse>
+    export type RemoveNativeSupporterHypeCardMediaMutationVariables = {mediaId: string}
+
+    /**
+ * @summary Remove one Media item from the selected athlete's HYPE Card
+ */
+export const useRemoveNativeSupporterHypeCardMedia = <TError = ErrorType<UnauthorizedResponse | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeNativeSupporterHypeCardMedia>>, TError,RemoveNativeSupporterHypeCardMediaMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof removeNativeSupporterHypeCardMedia>>,
+        TError,
+        RemoveNativeSupporterHypeCardMediaMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRemoveNativeSupporterHypeCardMediaMutationOptions(options));
+    }
+
+export const getGetNativeSupporterHypeCardMediaContentUrl = (mediaId: string,) => {
+
+
+
+
+  return `/api/native/supporter/hype-card/media/${mediaId}/content`
+}
+
+/**
+ * @summary Read a private Media item through the authenticated iPhone account
+ */
+export const getNativeSupporterHypeCardMediaContent = async (mediaId: string, options?: Parameters<typeof customFetch>[1]): Promise<Blob> => {
+
+  return customFetch<Blob>(getGetNativeSupporterHypeCardMediaContentUrl(mediaId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetNativeSupporterHypeCardMediaContentQueryKey = (mediaId: string,) => {
+    return [
+    `/api/native/supporter/hype-card/media/${mediaId}/content`
+    ] as const;
+    }
+
+
+export const getGetNativeSupporterHypeCardMediaContentQueryOptions = <TData = Awaited<ReturnType<typeof getNativeSupporterHypeCardMediaContent>>, TError = ErrorType<UnauthorizedResponse | NotFoundResponse>>(mediaId: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getNativeSupporterHypeCardMediaContent>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetNativeSupporterHypeCardMediaContentQueryKey(mediaId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getNativeSupporterHypeCardMediaContent>>> = ({ signal }) => getNativeSupporterHypeCardMediaContent(mediaId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: mediaId !== null && mediaId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getNativeSupporterHypeCardMediaContent>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetNativeSupporterHypeCardMediaContentQueryResult = NonNullable<Awaited<ReturnType<typeof getNativeSupporterHypeCardMediaContent>>>
+export type GetNativeSupporterHypeCardMediaContentQueryError = ErrorType<UnauthorizedResponse | NotFoundResponse>
+
+
+/**
+ * @summary Read a private Media item through the authenticated iPhone account
+ */
+
+export function useGetNativeSupporterHypeCardMediaContent<TData = Awaited<ReturnType<typeof getNativeSupporterHypeCardMediaContent>>, TError = ErrorType<UnauthorizedResponse | NotFoundResponse>>(
+ mediaId: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getNativeSupporterHypeCardMediaContent>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetNativeSupporterHypeCardMediaContentQueryOptions(mediaId,options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 

@@ -512,6 +512,59 @@ final class NativeAccountLinkClient {
         }
     }
 
+    func uploadHypeCardMedia(
+        _ contents: Data,
+        contentType: String,
+        mediaType: String,
+        durationMs: Int? = nil,
+        clerk: Clerk
+    ) async throws -> Data {
+        let origin = try Self.apiOrigin()
+        let requestScope = NativeOfflineVault.shared.namespace
+        guard clerk.isAuthFlowComplete, let subject = clerk.user?.id,
+              let token = try await clerk.session?.getToken() else {
+            throw NativeAccountLinkError.message("Sign in to the iPhone app again.")
+        }
+        var url = origin.appendingPathComponent("api")
+        for component in ["native", "supporter", "hype-card", "media"] {
+            url.appendPathComponent(component)
+        }
+        var request = URLRequest(url: url)
+        request.httpMethod = "PUT"
+        request.httpBody = contents
+        request.timeoutInterval = 180
+        request.cachePolicy = .reloadIgnoringLocalCacheData
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        request.setValue(contentType, forHTTPHeaderField: "Content-Type")
+        request.setValue(mediaType, forHTTPHeaderField: "X-Media-Type")
+        if let durationMs {
+            request.setValue(String(durationMs), forHTTPHeaderField: "X-Duration-Ms")
+        }
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        request.setValue("no-store", forHTTPHeaderField: "Cache-Control")
+        let (data, response) = try await session.data(for: request)
+        guard clerk.user?.id == subject, origin == (try Self.apiOrigin()),
+              requestScope == NativeOfflineVault.shared.namespace else {
+            throw NativeOfflineError.locked
+        }
+        guard let response = response as? HTTPURLResponse else {
+            throw NativeAccountLinkError.message("The media upload could not be completed.")
+        }
+        guard response.statusCode == 200 else {
+            if let failure = try? JSONDecoder().decode(NativeAccountLinkFailure.self, from: data),
+               response.statusCode < 500 {
+                throw NativeAccountLinkError.serverStatus(response.statusCode, failure.error)
+            }
+            throw NativeAccountLinkError.serverStatus(
+                response.statusCode,
+                response.statusCode == 413
+                    ? "The selected media file is too large."
+                    : "The media upload could not be completed. Please try again."
+            )
+        }
+        return data
+    }
+
     private func networkPostData<T: Encodable>(
         _ path: String, body: T, method: String, apiRoot: Bool, clerk: Clerk
     ) async throws -> Data {

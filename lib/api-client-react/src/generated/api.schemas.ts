@@ -3587,6 +3587,56 @@ export interface NativeAthletePhotoExpectation {
  */
 export type NativeAthletePhotoUpload = Blob;
 
+export type NativeHypeCardMediaStatePhotoLimit = typeof NativeHypeCardMediaStatePhotoLimit[keyof typeof NativeHypeCardMediaStatePhotoLimit];
+
+
+export const NativeHypeCardMediaStatePhotoLimit = {
+  NUMBER_3: 3,
+  NUMBER_10: 10,
+} as const;
+
+export type NativeHypeCardMediaItemMediaType = typeof NativeHypeCardMediaItemMediaType[keyof typeof NativeHypeCardMediaItemMediaType];
+
+
+export const NativeHypeCardMediaItemMediaType = {
+  photo: 'photo',
+  video: 'video',
+} as const;
+
+export type NativeHypeCardMediaItemContentType = typeof NativeHypeCardMediaItemContentType[keyof typeof NativeHypeCardMediaItemContentType];
+
+
+export const NativeHypeCardMediaItemContentType = {
+  'image/webp': 'image/webp',
+  'video/mp4': 'video/mp4',
+} as const;
+
+export interface NativeHypeCardMediaItem {
+  id: string;
+  mediaType: NativeHypeCardMediaItemMediaType;
+  contentType: NativeHypeCardMediaItemContentType;
+  /** @minimum 1 */
+  size: number;
+  /**
+     * @minimum 1
+     * @maximum 60000
+     * @nullable
+     */
+  durationMs: number | null;
+  createdAt: string;
+}
+
+export interface NativeHypeCardMediaState {
+  items: NativeHypeCardMediaItem[];
+  photoLimit: NativeHypeCardMediaStatePhotoLimit;
+  paid: boolean;
+}
+
+/**
+ * JPEG, PNG, or WebP photos up to 5 MB, or MP4 video up to 35 MB
+ */
+export type NativeHypeCardMediaUpload = Blob;
+
 export interface NativeSupporterHypeCardUpdate {
   /**
      * Revision returned with the HYPE Card settings last loaded by the iPhone.

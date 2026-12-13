@@ -120,6 +120,7 @@ export function createNativeAthletePhotoService(dependencies: {
   }
 
   return {
+    withCard,
     state: (identity: NativeIdentity) => withCard(identity, async (_tx, card) => snapshot(card)),
     image: (identity: NativeIdentity, expected: NativeAthletePhotoExpectation) =>
       withCard(identity, async (_tx, card) => {

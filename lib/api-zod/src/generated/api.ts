@@ -4746,6 +4746,77 @@ export const GetNativeAthletePhotoImageResponse = zod.unknown()
 
 
 /**
+ * Requires native bearer authentication. Returns gallery items and the photo limit for the linked, selected athlete.
+ * @summary List Media attached to the selected athlete's HYPE Card
+ */
+
+export const getNativeSupporterHypeCardMediaResponseItemsItemDurationMsMax = 60000;
+
+
+
+export const GetNativeSupporterHypeCardMediaResponse = zod.object({
+  "items": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "mediaType": zod.enum(['photo', 'video']),
+  "contentType": zod.enum(['image/webp', 'video/mp4']),
+  "size": zod.number().int().min(1),
+  "durationMs": zod.number().int().min(1).max(getNativeSupporterHypeCardMediaResponseItemsItemDurationMsMax).nullable(),
+  "createdAt": zod.coerce.date()
+})),
+  "photoLimit": zod.union([zod.literal(3),zod.literal(10)]),
+  "paid": zod.boolean()
+})
+
+
+/**
+ * Requires native bearer authentication. Photos are sanitized before private storage. Video uploads must include audio and be no longer than 60 seconds.
+ * @summary Add a gallery photo or replace the single HYPE Card video
+ */
+export const saveNativeSupporterHypeCardMediaHeaderXDurationMsMax = 60000;
+
+
+
+export const SaveNativeSupporterHypeCardMediaHeader = zod.object({
+  "X-Media-Type": zod.enum(['photo', 'video']),
+  "X-Duration-Ms": zod.number().int().min(1).max(saveNativeSupporterHypeCardMediaHeaderXDurationMsMax).optional()
+})
+
+
+export const saveNativeSupporterHypeCardMediaResponseDurationMsMax = 60000;
+
+
+
+export const SaveNativeSupporterHypeCardMediaResponse = zod.object({
+  "id": zod.string().uuid(),
+  "mediaType": zod.enum(['photo', 'video']),
+  "contentType": zod.enum(['image/webp', 'video/mp4']),
+  "size": zod.number().int().min(1),
+  "durationMs": zod.number().int().min(1).max(saveNativeSupporterHypeCardMediaResponseDurationMsMax).nullable(),
+  "createdAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Remove one Media item from the selected athlete's HYPE Card
+ */
+export const RemoveNativeSupporterHypeCardMediaParams = zod.object({
+  "mediaId": zod.coerce.string().uuid()
+})
+
+export const RemoveNativeSupporterHypeCardMediaResponse = zod.void()
+
+
+/**
+ * @summary Read a private Media item through the authenticated iPhone account
+ */
+export const GetNativeSupporterHypeCardMediaContentParams = zod.object({
+  "mediaId": zod.coerce.string().uuid()
+})
+
+export const GetNativeSupporterHypeCardMediaContentResponse = zod.unknown()
+
+
+/**
  * Requires explicit owner confirmation and changes only the newest saved card's athlete and team identity. Artwork, published snapshots, media, visibility, and pause settings are unchanged.
  * @summary Correct a mismatched saved HYPE Card identity
  */

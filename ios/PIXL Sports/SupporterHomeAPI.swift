@@ -152,6 +152,7 @@ struct NativePublicHypeCard: Codable {
     let showEvents: Bool
     let hypeCard: NativeHypeMedia?
     let videos: [NativeHypeVideo]
+    var mediaItems: [NativeHypeCardMediaItem]? = nil
     let stats: NativeHypeStats?
     let events: [NativeHypeEvent]
     var shareURL: URL? = nil
