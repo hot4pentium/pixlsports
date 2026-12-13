@@ -57,6 +57,7 @@ type GameOnDashboardCollectionProps = {
   hypeCardManageHref?: string;
   cards: DashboardGameOnCard[];
   onCreate: () => void;
+  createLabel?: string;
   createDisabled?: boolean;
   onOpen: (id: string, trigger?: HTMLButtonElement) => void;
   onCancelDraft?: (draftId: string) => void;
@@ -648,6 +649,7 @@ export function GameOnDashboardCollection({
   hypeCardShareToken,
   hypeCardManageHref,
   onCreate,
+  createLabel,
   createDisabled = false,
   onOpen,
   onCancelDraft,
@@ -825,7 +827,7 @@ export function GameOnDashboardCollection({
             title={createDisabled ? 'Finish or cancel your current draft before adding another.' : undefined}
             data-testid="button-create-game-on-card"
           >
-            <Plus size={19} strokeWidth={2.5} aria-hidden="true" /> <span>Add an Event Card</span>
+            <Plus size={19} strokeWidth={2.5} aria-hidden="true" /> <span>{createLabel ?? 'Add an Event Card'}</span>
           </button>
         </div>
 

@@ -619,26 +619,32 @@ export function SupporterDashboardView({
     setCardSelection(null);
   }, [newCardDraft?.id, userId]);
   const openCardWorkspace = () => {
-    if (newCardDraft) return;
-    const nonce = ++nextNewCardNonce.current;
-    const id = `new-card-${nonce}`;
-    const eventId = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
-      ? crypto.randomUUID()
-      : `game-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
-    const event: SupporterEvent = {
-      id: eventId,
-      type: 'game',
-      date: '',
-      time: '',
-      timezone: resolveGameOnTimeZone(savedFanCard?.timezone ?? undefined),
-      location: '',
-      opponent: '',
-      status: 'upcoming',
-    };
     setCardSelection(null);
-    setNewCardDraft({ id, nonce, event, sourceEventId: 'new', editing: false });
+    let idToReveal: string;
+    if (newCardDraft) {
+      idToReveal = newCardDraft.id;
+      setNewCardDraft((previous) => previous ? { ...previous, editing: true } : previous);
+    } else {
+      const nonce = ++nextNewCardNonce.current;
+      const id = `new-card-${nonce}`;
+      idToReveal = id;
+      const eventId = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+        ? crypto.randomUUID()
+        : `game-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+      const event: SupporterEvent = {
+        id: eventId,
+        type: 'game',
+        date: '',
+        time: '',
+        timezone: resolveGameOnTimeZone(savedFanCard?.timezone ?? undefined),
+        location: '',
+        opponent: '',
+        status: 'upcoming',
+      };
+      setNewCardDraft({ id, nonce, event, sourceEventId: 'new', editing: true });
+    }
     requestAnimationFrame(() => requestAnimationFrame(() => {
-      document.querySelector(`[data-testid="card-game-on-${id}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
+      document.querySelector(`[data-testid="card-game-on-${idToReveal}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
     }));
   };
   const selectCard = (id: string) => {
@@ -1207,7 +1213,7 @@ export function SupporterDashboardView({
               {guidanceStepLabel} <ArrowRight size={14} aria-hidden="true" />
             </button>
           ) : (
-            <button type="button" onClick={openCardWorkspace} data-testid={isMobile ? 'button-guidance-create-event' : 'button-guidance-create-event-desktop'}>Create Event Card <ArrowRight size={14} aria-hidden="true" /></button>
+            <button type="button" onClick={openCardWorkspace} data-testid={isMobile ? 'button-guidance-create-event' : 'button-guidance-create-event-desktop'}>{newCardDraft ? 'Continue Event Card' : 'Create Event Card'} <ArrowRight size={14} aria-hidden="true" /></button>
           )}
         </div>}
         {!guidanceEventCard && !hasLiveGuidance && <span className="sr-only" data-testid={isMobile ? 'upcoming-calendar-events-empty' : 'desktop-upcoming-calendar-events-empty'}>No upcoming games or practices are available as Event Cards.</span>}
@@ -1408,7 +1414,7 @@ export function SupporterDashboardView({
             hypeCardShareToken={savedFanCard && !savedFanCard.paused && savedFanCard.showHypeCard && Date.parse(savedFanCard.seasonEndsAt) > currentTime.getTime() ? savedFanCard.inviteToken : undefined}
             hypeCardManageHref={savedFanCard ? `/player/${savedFanCard.inviteToken}/manage` : '/studio/athlete-page'}
             onCreate={openCardWorkspace}
-            createDisabled={Boolean(newCardDraft)}
+            createLabel={newCardDraft ? 'Continue Event Card' : undefined}
             onOpen={selectCard}
             onCancelDraft={cancelCardDraft}
             onDeleteCard={deleteGameOnCard}
@@ -1566,7 +1572,7 @@ export function SupporterDashboardView({
           hypeCardShareToken={savedFanCard && !savedFanCard.paused && savedFanCard.showHypeCard && Date.parse(savedFanCard.seasonEndsAt) > currentTime.getTime() ? savedFanCard.inviteToken : undefined}
           hypeCardManageHref={savedFanCard ? `/player/${savedFanCard.inviteToken}/manage` : '/studio/athlete-page'}
           onCreate={openCardWorkspace}
-          createDisabled={Boolean(newCardDraft)}
+          createLabel={newCardDraft ? 'Continue Event Card' : undefined}
           onOpen={selectCard}
           onCancelDraft={cancelCardDraft}
           onDeleteCard={deleteGameOnCard}

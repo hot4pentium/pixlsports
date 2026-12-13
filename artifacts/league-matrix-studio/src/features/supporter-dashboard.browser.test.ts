@@ -1114,11 +1114,6 @@ test('supporter dashboard checklist is self-paced, persistent, and responsive', 
       'document.querySelector(".supporter-dashboard-mobile-shell [data-testid^=\\"card-game-on-new-card-\\"]") !== null',
       Boolean,
     );
-    await connection.evaluate(`(() => {
-      const trigger = Array.from(document.querySelectorAll('.supporter-dashboard-mobile-shell [data-testid^="button-open-game-on-card-new-card-"]'))
-        .find((button) => button.getClientRects().length > 0);
-      trigger?.click();
-    })()`, page.sessionId);
     await waitFor(
       connection,
       page.sessionId,
@@ -1145,6 +1140,40 @@ test('supporter dashboard checklist is self-paced, persistent, and responsive', 
       }))()`, page.sessionId),
       checklistProgressBeforeEventCard,
       'opening the Event Card editor should leave checklist progress unchanged',
+    );
+    await connection.evaluate(
+      'document.querySelector("[data-testid^=\\"dialog-game-on-card-new-card-\\"] [aria-label=\\"Close Event Card\\"]")?.click()',
+      page.sessionId,
+    );
+    await waitFor(
+      connection,
+      page.sessionId,
+      'document.querySelector("[data-testid^=\\"dialog-game-on-card-new-card-\\"]") === null',
+      Boolean,
+    );
+    await waitFor(
+      connection,
+      page.sessionId,
+      'document.querySelector(".supporter-dashboard-mobile-shell [data-testid=\\"button-create-game-on-card\\"]")?.getClientRects().length > 0',
+      Boolean,
+    );
+    await connection.evaluate(
+      'document.querySelector(".supporter-dashboard-mobile-shell [data-testid=\\"button-create-game-on-card\\"]")?.click()',
+      page.sessionId,
+    );
+    await waitFor(
+      connection,
+      page.sessionId,
+      'document.querySelector("[data-testid^=\\"dialog-game-on-card-new-card-\\"] [data-testid=\\"panel-game-on-card-draft\\"]") !== null',
+      Boolean,
+    );
+    assert.match(
+      await connection.evaluate<string>(
+        'document.querySelector(".supporter-dashboard-mobile-shell [data-testid=\\"button-create-game-on-card\\"]")?.textContent ?? ""',
+        page.sessionId,
+      ),
+      /Continue Event Card/,
+      'the collection action should reopen the existing draft',
     );
     await connection.evaluate(
       'document.querySelector("[data-testid^=\\"dialog-game-on-card-new-card-\\"] [aria-label=\\"Close Event Card\\"]")?.click()',
@@ -4004,24 +4033,19 @@ test('supporter dashboard keeps Game On Card prominent and the mobile menu acces
     await connection.evaluate(`document.querySelector('.supporter-dashboard-desktop-shell [data-testid="button-create-game-on-card"]')?.click()`, page.sessionId);
     await waitFor(connection, page.sessionId, 'document.querySelector(".supporter-dashboard-desktop-shell [data-testid^=\\"card-game-on-new-card-\\"]") !== null', Boolean);
     assert.deepEqual(await connection.evaluate<{
-      draftSquare: boolean;
-      draftNotExpanded: boolean;
-      editorNotOpen: boolean;
+      draftSelected: boolean;
+      editorOpen: boolean;
     }>(`(() => {
       const draft = document.querySelector('.supporter-dashboard-desktop-shell [data-testid^="card-game-on-new-card-"]');
       if (!(draft instanceof HTMLElement)) throw new Error('New Game On tile is missing');
-      const rect = draft.getBoundingClientRect();
       return {
-        draftSquare: Math.abs(rect.width / rect.height - 1) < 0.05,
-        draftNotExpanded: !draft.classList.contains('game-on-collection__card--selected'),
-        editorNotOpen: draft.querySelector('[data-testid="panel-game-on-card-draft"]') === null,
+        draftSelected: draft.classList.contains('game-on-collection__card--selected'),
+        editorOpen: draft.querySelector('[data-testid="panel-game-on-card-draft"]') !== null,
       };
     })()`, page.sessionId), {
-      draftSquare: true,
-      draftNotExpanded: true,
-      editorNotOpen: true,
+      draftSelected: true,
+      editorOpen: true,
     });
-    await connection.evaluate(`document.querySelector('.supporter-dashboard-desktop-shell [data-testid^="button-open-game-on-card-new-card-"]')?.click()`, page.sessionId);
     await waitFor(connection, page.sessionId, 'document.querySelector("[data-testid=\\"select-game-on-type\\"]")?.value === "game"', Boolean);
     assert.equal(
       await connection.evaluate<string>('document.querySelector("[data-testid=\\"input-game-on-date\\"]")?.value || ""', page.sessionId),
@@ -4082,7 +4106,6 @@ test('supporter dashboard keeps Game On Card prominent and the mobile menu acces
     await waitFor(connection, page.sessionId, 'navigator.onLine === false', Boolean);
     await connection.evaluate(`document.querySelector('.supporter-dashboard-desktop-shell [data-testid="button-create-game-on-card"]')?.click()`, page.sessionId);
     await waitFor(connection, page.sessionId, 'document.querySelector(".supporter-dashboard-desktop-shell [data-testid^=\\"card-game-on-new-card-\\"]") !== null', Boolean);
-    await connection.evaluate(`document.querySelector('.supporter-dashboard-desktop-shell [data-testid^="button-open-game-on-card-new-card-"]')?.click()`, page.sessionId);
     await waitFor(connection, page.sessionId, '!!document.querySelector("[data-testid=\\"game-on-card-offline-status\\"]")', Boolean);
     await connection.evaluate(`(() => {
       const setValue = (selector, value) => {
@@ -4133,7 +4156,6 @@ test('supporter dashboard keeps Game On Card prominent and the mobile menu acces
     await waitFor(connection, page.sessionId, 'document.querySelector(".supporter-dashboard-mobile-shell [data-testid=\\"button-create-game-on-card\\"]")?.getClientRects().length > 0', Boolean);
     await connection.evaluate(`document.querySelector('.supporter-dashboard-mobile-shell [data-testid="button-create-game-on-card"]')?.click()`, page.sessionId);
     await waitFor(connection, page.sessionId, 'document.querySelector(".supporter-dashboard-mobile-shell [data-testid^=\\"card-game-on-new-card-\\"]") !== null', Boolean);
-    await connection.evaluate(`document.querySelector('.supporter-dashboard-mobile-shell [data-testid^="button-open-game-on-card-new-card-"]')?.click()`, page.sessionId);
     await waitFor(connection, page.sessionId, 'document.querySelector(".supporter-dashboard-mobile-shell .game-on-collection__card--selected [data-testid=\\"panel-game-on-card-draft\\"]") !== null', Boolean);
     assert.deepEqual(await connection.evaluate<{ mobileDialogCount: number; desktopDialogCount: number }>(`({
       mobileDialogCount: document.querySelectorAll('.supporter-dashboard-mobile-shell [role="dialog"][data-testid^="dialog-game-on-card-"]').length,
@@ -4158,7 +4180,6 @@ test('supporter dashboard keeps Game On Card prominent and the mobile menu acces
 
     await connection.evaluate(`document.querySelector('.supporter-dashboard-desktop-shell [data-testid="button-create-game-on-card"]')?.click()`, page.sessionId);
     await waitFor(connection, page.sessionId, 'document.querySelector(".supporter-dashboard-desktop-shell [data-testid^=\\"card-game-on-new-card-\\"]") !== null', Boolean);
-    await connection.evaluate(`document.querySelector('.supporter-dashboard-desktop-shell [data-testid^="button-open-game-on-card-new-card-"]')?.click()`, page.sessionId);
     await waitFor(connection, page.sessionId, 'document.querySelector("[data-testid=\\"select-game-on-source-event\\"]") !== null', Boolean);
     await connection.evaluate(`(() => {
       const select = document.querySelector('[data-testid="select-game-on-source-event"]');
@@ -5047,7 +5068,6 @@ test('supporter dashboard keeps Game On Card prominent and the mobile menu acces
     await waitFor(connection, page.sessionId, 'document.querySelector(".supporter-dashboard-mobile-shell [data-testid=\\"button-guidance-create-event\\"]")?.getClientRects().length > 0', Boolean);
     await connection.evaluate(`document.querySelector('.supporter-dashboard-mobile-shell [data-testid="button-guidance-create-event"]')?.click()`, page.sessionId);
     await waitFor(connection, page.sessionId, 'document.querySelector(".supporter-dashboard-mobile-shell [data-testid^=\\"card-game-on-new-card-\\"]") !== null', Boolean);
-    await connection.evaluate(`document.querySelector('.supporter-dashboard-mobile-shell [data-testid^="button-open-game-on-card-new-card-"]')?.click()`, page.sessionId);
     await waitFor(connection, page.sessionId, 'document.querySelector(".supporter-dashboard-mobile-shell [data-testid=\\"panel-game-on-card-draft\\"]") !== null', Boolean);
     const draftLayoutId = await connection.evaluate<string | null>(
       'document.querySelector(".supporter-dashboard-mobile-shell [data-testid^=\\"card-game-on-new-card-\\"]")?.getAttribute("data-layout-id") ?? null',
@@ -7023,7 +7043,6 @@ test('mobile event guidance prioritizes live games and always offers a next acti
     await wait(`document.querySelector('[data-testid="mobile-event-guidance"]')?.dataset.state==='empty'`);
     await evaluate(`document.querySelector('[data-testid="button-guidance-create-event"]').click()`);
     await wait(`!!document.querySelector('[data-testid^="card-game-on-new-card-"]')`);
-    await evaluate(`document.querySelector('.supporter-dashboard-mobile-shell [data-testid^="button-open-game-on-card-new-card-"]')?.click()`);
     await wait(`!!document.querySelector('.supporter-dashboard-mobile-shell [data-testid="panel-game-on-card-draft"] [data-testid="input-game-on-date"]')`);
     await evaluate(`(() => {
       const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
