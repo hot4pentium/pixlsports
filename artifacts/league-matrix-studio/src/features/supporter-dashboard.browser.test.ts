@@ -2584,6 +2584,10 @@ test('dashboard shows the latest three Event Cards and the full Events page show
       document.querySelector('.supporter-dashboard-mobile-shell [data-testid="input-search-game-on-cards"]')
     )`, page.sessionId), true);
     assert.equal(await connection.evaluate<string>(
+      `getComputedStyle(document.querySelector('.supporter-dashboard-mobile-shell [data-testid="link-events-mobile-back"]')).color`,
+      page.sessionId,
+    ), 'rgb(23, 54, 95)', 'the back link should use readable navy text on the light mobile canvas');
+    assert.equal(await connection.evaluate<string>(
       `document.querySelector('.supporter-dashboard-mobile-shell [data-testid="link-events-mobile-back"]')?.getAttribute('href') || ''`,
       page.sessionId,
     ), '/studio');

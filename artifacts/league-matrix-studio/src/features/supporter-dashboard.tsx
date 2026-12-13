@@ -1285,7 +1285,9 @@ export function SupporterDashboardView({
           <h1 className="sr-only">Event Cards</h1>
           <Link
             href="/studio"
-            className="inline-flex min-h-10 w-fit items-center gap-2 text-xs font-bold uppercase tracking-widest text-[#b8f45c] hover:text-white"
+            className={`inline-flex min-h-10 w-fit items-center gap-2 text-xs font-bold uppercase tracking-widest ${
+              mobile ? 'text-[#17365f] hover:text-[#154a78]' : 'text-[#b8f45c] hover:text-white'
+            }`}
             data-testid={mobile ? 'link-events-mobile-back' : 'link-events-desktop-back'}
           >
             <ArrowLeft size={15} aria-hidden="true" /> Supporter Hub
