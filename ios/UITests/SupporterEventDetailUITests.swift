@@ -1035,7 +1035,7 @@ final class SupporterEventDetailUITests: XCTestCase {
                           "The preview is clearly marked as private.")
             XCTAssertFalse(app.buttons["native-hype-card-share"].exists,
                            "A private preview must not offer public sharing.")
-            XCTAssertFalse(app.buttons["native-hype-card-side-videos"].exists)
+            XCTAssertFalse(app.buttons["native-hype-card-side-media"].exists)
             XCTAssertFalse(app.buttons["native-hype-card-side-stats"].exists)
             XCTAssertFalse(app.buttons["native-hype-card-side-events"].exists)
             XCTAssertTrue(app.descendants(matching: .any)["native-hype-card-owner-settings"].exists,
@@ -1065,13 +1065,13 @@ final class SupporterEventDetailUITests: XCTestCase {
             XCTAssertTrue(app.buttons["native-hype-card-share"].exists,
                           "Sharing remains an explicit action after reviewing the card.")
             XCTAssertTrue(app.buttons["native-hype-card-side-front"].exists)
-            let videosTab = app.buttons["native-hype-card-side-videos"]
-            XCTAssertTrue(videosTab.exists)
-            XCTAssertGreaterThanOrEqual(videosTab.frame.minY, card.frame.maxY - 1,
+            let mediaTab = app.buttons["native-hype-card-side-media"]
+            XCTAssertTrue(mediaTab.exists)
+            XCTAssertGreaterThanOrEqual(mediaTab.frame.minY, card.frame.maxY - 1,
                                         "Section tabs sit below the HYPE Card.")
-            videosTab.tap()
-            XCTAssertTrue(app.descendants(matching: .any)["native-hype-card-videos"].waitForExistence(timeout: 5),
-                          "The HYPE Card exposes its native Videos side.")
+            mediaTab.tap()
+            XCTAssertTrue(app.descendants(matching: .any)["native-hype-card-media"].waitForExistence(timeout: 5),
+                          "The HYPE Card exposes its native Media side.")
             XCTAssertTrue(app.descendants(matching: .any)["native-hype-card-owner-settings"].exists,
                           "Owner settings stay available while reviewing a public card.")
             for (side, content) in [

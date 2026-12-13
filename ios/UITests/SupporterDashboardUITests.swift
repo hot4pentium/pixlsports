@@ -57,15 +57,15 @@ final class SupporterDashboardUITests: XCTestCase {
 
         XCTAssertTrue(app.staticTexts["Shared HYPE Card"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["native-hype-card-side-front"].exists)
-        let videos = app.buttons["native-hype-card-side-videos"]
-        XCTAssertTrue(videos.exists)
+        let media = app.buttons["native-hype-card-side-media"]
+        XCTAssertTrue(media.exists)
         XCTAssertFalse(app.buttons["native-hype-card-side-stats"].exists)
         XCTAssertFalse(app.buttons["native-hype-card-side-events"].exists)
         XCTAssertFalse(app.staticTexts["Owner controls"].exists)
         XCTAssertFalse(app.buttons["native-hype-card-toggle-public"].exists)
         XCTAssertFalse(app.buttons["native-hype-card-edit-athlete-details"].exists)
 
-        videos.tap()
+        media.tap()
         XCTAssertTrue(app.buttons["native-public-hype-card-done"].exists)
         app.terminate()
     }

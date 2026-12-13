@@ -63,6 +63,7 @@ extension SupporterHomeAPI {
 
 struct NativeHypeCardMediaSection: View {
     let clerk: Clerk
+    var onChanged: (() -> Void)? = nil
 
     @State private var media: NativeHypeCardMediaState?
     @State private var photoSelection: PhotosPickerItem?
@@ -284,17 +285,40 @@ struct NativeHypeCardMediaSection: View {
         do {
             guard let source = try await item.loadTransferable(type: Data.self),
                   let image = UIImage(data: source),
-                  let prepared = image.jpegData(compressionQuality: 0.84),
-                  prepared.count <= 5 * 1024 * 1024 else {
+                  let prepared = Self.preparePhotoData(image) else {
                 throw NativeAccountLinkError.message("Choose a JPG, PNG, or WebP photo up to 5 MB.")
             }
             try await SupporterHomeAPI.saveHypeCardMedia(
                 prepared, contentType: "image/jpeg", mediaType: "photo", clerk: clerk
             )
             await load()
+            onChanged?()
         } catch {
             errorMessage = error.localizedDescription
         }
+    }
+
+    private static func preparePhotoData(_ image: UIImage) -> Data? {
+        let maxDimension: CGFloat = 2048
+        let longestEdge = max(image.size.width, image.size.height)
+        let scaled: UIImage
+        if longestEdge > maxDimension, longestEdge > 0 {
+            let ratio = maxDimension / longestEdge
+            let targetSize = CGSize(width: image.size.width * ratio, height: image.size.height * ratio)
+            let format = UIGraphicsImageRendererFormat()
+            format.scale = 1
+            scaled = UIGraphicsImageRenderer(size: targetSize, format: format).image { _ in
+                image.draw(in: CGRect(origin: .zero, size: targetSize))
+            }
+        } else {
+            scaled = image
+        }
+        for quality in [0.84, 0.72, 0.58] as [CGFloat] {
+            if let data = scaled.jpegData(compressionQuality: quality), data.count <= 5 * 1024 * 1024 {
+                return data
+            }
+        }
+        return nil
     }
 
     @MainActor
@@ -325,21 +349,28 @@ struct NativeHypeCardMediaSection: View {
             guard !(try await asset.loadTracks(withMediaType: .audio)).isEmpty else {
                 throw NativeAccountLinkError.message("Choose a video that includes audio.")
             }
-            guard let exporter = AVAssetExportSession(asset: asset, presetName: AVAssetExportPresetHighestQuality),
-                  exporter.supportedFileTypes.contains(.mp4) else {
-                throw NativeAccountLinkError.message("This video can’t be prepared for HYPE Card Media.")
+            var exportedSize: Int?
+            for preset in [AVAssetExportPreset1280x720, AVAssetExportPresetMediumQuality] {
+                try? FileManager.default.removeItem(at: outputURL)
+                guard let exporter = AVAssetExportSession(asset: asset, presetName: preset),
+                      exporter.supportedFileTypes.contains(.mp4) else { continue }
+                exporter.outputURL = outputURL
+                exporter.outputFileType = .mp4
+                exporter.shouldOptimizeForNetworkUse = true
+                await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+                    exporter.exportAsynchronously { continuation.resume() }
+                }
+                guard exporter.status == .completed else { continue }
+                let attributes = try FileManager.default.attributesOfItem(atPath: outputURL.path)
+                if let size = (attributes[.size] as? NSNumber)?.intValue {
+                    exportedSize = size
+                    if size <= 35 * 1024 * 1024 { break }
+                }
             }
-            exporter.outputURL = outputURL
-            exporter.outputFileType = .mp4
-            exporter.shouldOptimizeForNetworkUse = true
-            await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
-                exporter.exportAsynchronously { continuation.resume() }
-            }
-            guard exporter.status == .completed else {
+            guard let size = exportedSize else {
                 throw NativeAccountLinkError.message("The video couldn’t be prepared. Choose a different clip and try again.")
             }
-            let attributes = try FileManager.default.attributesOfItem(atPath: outputURL.path)
-            guard let size = attributes[.size] as? NSNumber, size.intValue <= 35 * 1024 * 1024 else {
+            guard size <= 35 * 1024 * 1024 else {
                 throw NativeAccountLinkError.message("Choose an MP4 video smaller than 35 MB.")
             }
             let videoData = try Data(contentsOf: outputURL, options: .mappedIfSafe)
@@ -351,6 +382,7 @@ struct NativeHypeCardMediaSection: View {
                 clerk: clerk
             )
             await load()
+            onChanged?()
         } catch {
             errorMessage = error.localizedDescription
         }
@@ -366,6 +398,7 @@ struct NativeHypeCardMediaSection: View {
         do {
             try await SupporterHomeAPI.removeHypeCardMedia(item.id, clerk: clerk)
             await load()
+            onChanged?()
         } catch {
             errorMessage = error.localizedDescription
         }

@@ -59,7 +59,12 @@ import { nativeAthletePhoto } from "../lib/nativeAthletePhoto";
 import { nativeHypeCardMedia } from "../lib/nativeHypeCardMedia";
 import { checkPhotoStorageReadiness, photoStorageUnavailableMessage } from "../lib/photoStorageReadiness";
 import { nativePhotoFailureResponse, type NativePhotoOperation } from "../lib/nativeAthletePhotoDiagnostics";
-import { GetNativeAthletePhotoStateResponse, RemoveNativeAthletePhotoBody } from "@workspace/api-zod";
+import {
+  GetNativeAthletePhotoStateResponse,
+  RemoveNativeAthletePhotoBody,
+  GetNativeSupporterHypeCardMediaResponse,
+  SaveNativeSupporterHypeCardMediaResponse,
+} from "@workspace/api-zod";
 import { RequestNativeAccountDeletionBody, RequestNativeAccountDeletionResponse, GetNativeAccountDeletionResponse } from "@workspace/api-zod";
 import { assertNativeNotDeleting, previewNativeAccountDeletion, requestNativeAccountDeletion } from "../lib/nativeAccountDeletion";
 import { runNativeAccountDeletions } from "../jobs/nativeAccountDeletions";
@@ -531,7 +536,7 @@ nativeAccountLinkRouter.delete("/supporter/hype-card/athlete-photo", handle(asyn
 }, "remove"));
 nativeAccountLinkRouter.get("/supporter/hype-card/media", handle(async (_req, res) => {
   res.set("Cache-Control", "no-store");
-  res.json(await nativeHypeCardMedia.state(identity(res)));
+  res.json(GetNativeSupporterHypeCardMediaResponse.parse(await nativeHypeCardMedia.state(identity(res))));
 }));
 nativeAccountLinkRouter.put("/supporter/hype-card/media", handle(async (req, res) => {
   const mediaType = req.get("X-Media-Type");
@@ -558,7 +563,7 @@ nativeAccountLinkRouter.put("/supporter/hype-card/media", handle(async (req, res
     contentType: req.get("content-type")?.split(";")[0] ?? "",
     ...(durationMs !== undefined ? { durationMs } : {}),
   }, req.body);
-  res.json(saved);
+  res.json(SaveNativeSupporterHypeCardMediaResponse.parse(saved));
 }));
 nativeAccountLinkRouter.delete("/supporter/hype-card/media/:mediaId", handle(async (req, res) => {
   const mediaId = z.uuid().safeParse(req.params.mediaId);

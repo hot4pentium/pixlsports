@@ -123,4 +123,30 @@ test("native HYPE Card Media keeps one replaceable paid video clip", async () =>
   assert.equal(f.removed.length, 1);
   assert.equal(f.objects.size, 1);
   assert.notEqual(first.id, second.id);
+
+  await f.service.remove(f.identity, second.id);
+  const afterRemove = await f.service.state(f.identity);
+  assert.equal(afterRemove.items.length, 0);
+  assert.equal(f.objects.size, 0);
+});
+
+test("native HYPE Card Media rejects video for free plans and clips over 60 seconds", async () => {
+  const free = await fixture(false);
+  await assert.rejects(
+    free.service.save(
+      free.identity,
+      { mediaType: "video", contentType: "video/mp4", durationMs: 30_000 },
+      Buffer.alloc(256, 3),
+    ),
+    (error: unknown) => error instanceof NativeLinkError && error.status === 403,
+  );
+  const paid = await fixture(true);
+  await assert.rejects(
+    paid.service.save(
+      paid.identity,
+      { mediaType: "video", contentType: "video/mp4", durationMs: 60_001 },
+      Buffer.alloc(256, 4),
+    ),
+    (error: unknown) => error instanceof NativeLinkError && error.status === 400,
+  );
 });

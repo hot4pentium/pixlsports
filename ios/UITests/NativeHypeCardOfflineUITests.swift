@@ -169,7 +169,7 @@ final class NativeHypeCardOfflineUITests: XCTestCase {
             "The owner sees a clear, read-only public preview state."
         )
         XCTAssertTrue(app.buttons["native-hype-card-side-front"].exists)
-        XCTAssertTrue(app.buttons["native-hype-card-side-videos"].exists)
+        XCTAssertTrue(app.buttons["native-hype-card-side-media"].exists)
         XCTAssertEqual(app.buttons["native-hype-card-side-stats"].exists, statsWereShared)
         XCTAssertEqual(app.buttons["native-hype-card-side-events"].exists, eventsWereShared)
         XCTAssertFalse(

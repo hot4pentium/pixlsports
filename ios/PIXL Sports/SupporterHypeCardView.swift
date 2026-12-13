@@ -426,7 +426,9 @@ struct SupporterHypeCardView: View {
             if !isShowingPublicPreview {
                 editAthleteDetailsButton
                 if !isPublicRecipient, let clerk, settings != nil {
-                    NativeHypeCardMediaSection(clerk: clerk)
+                    NativeHypeCardMediaSection(clerk: clerk) {
+                        Task { await loadCard(refresh: true) }
+                    }
                 }
                 if let cheers = card.liveTaps {
                     NativeFanCheersView(summary: cheers)
@@ -480,7 +482,9 @@ struct SupporterHypeCardView: View {
                 )
                 editAthleteDetailsButton
                 if let clerk, settings != nil {
-                    NativeHypeCardMediaSection(clerk: clerk)
+                    NativeHypeCardMediaSection(clerk: clerk) {
+                        Task { await loadCard(refresh: true) }
+                    }
                 }
                 if let cheers = privateCard.liveTaps {
                     NativeFanCheersView(summary: cheers)
