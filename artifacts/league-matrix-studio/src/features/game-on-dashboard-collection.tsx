@@ -955,42 +955,67 @@ export function GameOnDashboardCollection({
               >
                 <div className="game-on-collection__dialog-heading">
                   <DialogTitle className="game-on-collection__dialog-title">
-                    {selectedCard.type === 'practice'
-                      ? `${selectedCard.athleteName || 'Your athlete'}’s practice`
-                      : `Game${selectedCard.opponent ? ` vs ${selectedCard.opponent}` : ''}`}
+                    {selectedCard.isUnsavedDraft
+                      ? selectedCard.type === 'practice' ? 'New Practice' : 'New Event Card'
+                      : selectedCard.type === 'practice'
+                        ? `${selectedCard.athleteName || 'Your athlete'}’s practice`
+                        : `Game${selectedCard.opponent ? ` vs ${selectedCard.opponent}` : ''}`}
                   </DialogTitle>
                   <DialogDescription id={`game-on-card-dialog-description-${dialogId}`} className="sr-only">
-                    Review this Event Card and open Prep, Track Stats, or event details.
+                    {selectedCard.isUnsavedDraft
+                      ? 'Enter details for this Event Card. Only event details are shared when you publish it.'
+                      : 'Review this Event Card and open Prep, Track Stats, or event details.'}
                   </DialogDescription>
                   <DialogClose className="game-on-collection__dialog-close" aria-label="Close Event Card">
                     <X size={18} aria-hidden="true" />
                   </DialogClose>
                 </div>
-                <div className="game-on-collection__dialog-card-wrap">
-                  <CollectionCard
-                    key={`dialog-${selectedCard.layoutId ?? selectedCard.id}`}
-                    hypeCardShareToken={hypeCardShareToken}
-                    hypeCardManageHref={hypeCardManageHref}
-                    card={selectedCard}
-                    onOpen={(id, trigger) => { setOpenPanel(null); openCollectionCard(id, trigger); }}
-                    onCancelDraft={onCancelDraft}
-                    selected
-                    isDialogCard
-                    visible
-                    featuredCardId={featuredCardId}
-                    panel={openPanel?.cardId === selectedCard.id ? openPanel.panel : null}
-                    onOpenPanel={openCardPanel}
-                    onClosePanel={closeCardPanel}
-                    statTrackerUserId={statTrackerUserId}
-                    prepUserId={prepUserId}
-                    statTrackerSport={statTrackerSport}
-                    statTrackerAthleteName={statTrackerAthleteName}
-                    statTrackerTeamName={statTrackerTeamName}
-                    onCompleteScheduledGame={onCompleteScheduledGame}
-                    onAnnounceGameCompleted={announceGameCompleted}
-                    renderSelectedCard={renderSelectedCard}
-                  />
-                </div>
+                {selectedCard.isUnsavedDraft ? (
+                  <div className="game-on-collection__dialog-draft-form" data-testid="game-on-card-draft-form-only">
+                    {renderSelectedCard?.(selectedCard, {
+                      view: 'details',
+                      onOpenPrep: () => {},
+                      onOpenTracker: () => {},
+                    })}
+                    {onCancelDraft && (
+                      <button
+                        type="button"
+                        className="game-on-collection__dialog-cancel-draft"
+                        onClick={() => onCancelDraft(selectedCard.id)}
+                        aria-label={selectedCard.isOfflineDraft ? 'Delete this local Event Card draft' : 'Cancel this unsaved Event Card'}
+                        data-testid={`button-cancel-game-on-draft-dialog-${selectedCard.id}`}
+                      >
+                        <X size={15} aria-hidden="true" /> {selectedCard.isOfflineDraft ? 'Delete local draft' : 'Cancel draft'}
+                      </button>
+                    )}
+                  </div>
+                ) : (
+                  <div className="game-on-collection__dialog-card-wrap">
+                    <CollectionCard
+                      key={`dialog-${selectedCard.layoutId ?? selectedCard.id}`}
+                      hypeCardShareToken={hypeCardShareToken}
+                      hypeCardManageHref={hypeCardManageHref}
+                      card={selectedCard}
+                      onOpen={(id, trigger) => { setOpenPanel(null); openCollectionCard(id, trigger); }}
+                      onCancelDraft={onCancelDraft}
+                      selected
+                      isDialogCard
+                      visible
+                      featuredCardId={featuredCardId}
+                      panel={openPanel?.cardId === selectedCard.id ? openPanel.panel : null}
+                      onOpenPanel={openCardPanel}
+                      onClosePanel={closeCardPanel}
+                      statTrackerUserId={statTrackerUserId}
+                      prepUserId={prepUserId}
+                      statTrackerSport={statTrackerSport}
+                      statTrackerAthleteName={statTrackerAthleteName}
+                      statTrackerTeamName={statTrackerTeamName}
+                      onCompleteScheduledGame={onCompleteScheduledGame}
+                      onAnnounceGameCompleted={announceGameCompleted}
+                      renderSelectedCard={renderSelectedCard}
+                    />
+                  </div>
+                )}
                 {onDeleteCard && selectedCard.shareToken && !selectedCard.isUnsavedDraft && (
                   <div className="mt-4 border-t border-border/70 pt-4">
                     {deleteConfirmationCardId === selectedCard.id ? (

@@ -546,30 +546,32 @@ export function GameOnCardPanel({
 
           {(!saved || isEditing) && (
             <div className={`${embedded ? '' : 'mt-7 rounded-[18px] border border-white/12 bg-[#07172b]/70 p-4 sm:p-6'}`} data-testid="game-on-card-form">
-              <div className="mb-4 flex items-start justify-between gap-3">
-                <div>
-                  <p className="text-[10px] font-bold uppercase tracking-[.18em] text-primary">
-                    {saved ? 'Edit this card' : isPractice ? 'Start with a practice' : 'Start with one game'}
-                  </p>
-                  <p className="mt-1 text-xs font-medium leading-relaxed text-white/55">
-                    {profile.athleteName ? `For ${profile.athleteName}. ` : ''}
-                    Only event details are public on this card.
-                  </p>
+              {!embedded && (
+                <div className="mb-4 flex items-start justify-between gap-3">
+                  <div>
+                    <p className="text-[10px] font-bold uppercase tracking-[.18em] text-primary">
+                      {saved ? 'Edit this card' : isPractice ? 'Start with a practice' : 'Start with one game'}
+                    </p>
+                    <p className="mt-1 text-xs font-medium leading-relaxed text-white/55">
+                      {profile.athleteName ? `For ${profile.athleteName}. ` : ''}
+                      Only event details are public on this card.
+                    </p>
+                  </div>
+                  {saved && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsEditing(false);
+                        setDraft(saved.event);
+                      }}
+                      className="shrink-0 text-[10px] font-bold uppercase tracking-wider text-white/55 hover:text-white"
+                      data-testid="button-cancel-game-on-card"
+                    >
+                      Cancel
+                    </button>
+                  )}
                 </div>
-                {saved && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsEditing(false);
-                      setDraft(saved.event);
-                    }}
-                    className="shrink-0 text-[10px] font-bold uppercase tracking-wider text-white/55 hover:text-white"
-                    data-testid="button-cancel-game-on-card"
-                  >
-                    Cancel
-                  </button>
-                )}
-              </div>
+              )}
               {(!isOnline || offlineDraft) && (
                 <div
                   className="mb-4 flex items-start gap-2 rounded-[10px] border border-amber-300/30 bg-amber-300/10 px-3 py-3 text-xs font-semibold leading-relaxed text-amber-50"
@@ -684,10 +686,12 @@ export function GameOnCardPanel({
                   />
                 </label>
               </div>
-              <p className="mt-3 flex items-start gap-2 text-[11px] font-medium leading-relaxed text-white/50">
-                <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
-                {isPractice ? 'Practice notes and private prep are not copied. Share a checklist from Prep only when you choose.' : 'Checklist notes and private prep are not copied. Share a checklist from Prep only when you choose.'}
-              </p>
+              {!embedded && (
+                <p className="mt-3 flex items-start gap-2 text-[11px] font-medium leading-relaxed text-white/50">
+                  <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
+                  {isPractice ? 'Practice notes and private prep are not copied. Share a checklist from Prep only when you choose.' : 'Checklist notes and private prep are not copied. Share a checklist from Prep only when you choose.'}
+                </p>
+              )}
               {error && <p className="mt-3 text-xs font-semibold text-red-200" role="alert" data-testid="game-on-card-error">{error}</p>}
               {notice && <p className="mt-3 text-xs font-semibold text-primary" role="status" aria-live="polite">{notice}</p>}
               <button

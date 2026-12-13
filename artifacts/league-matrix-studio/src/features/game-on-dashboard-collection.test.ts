@@ -55,6 +55,21 @@ test('saving a local Event Card refreshes the draft list before selecting its sa
   );
 });
 
+test('new Event Card drafts show the form without the card preview', () => {
+  const draftBranchStart = component.indexOf('{selectedCard.isUnsavedDraft ? (');
+  const formOnlyStart = component.indexOf('data-testid="game-on-card-draft-form-only"', draftBranchStart);
+  const cardPreviewStart = component.indexOf('<div className="game-on-collection__dialog-card-wrap">', formOnlyStart);
+  assert.ok(draftBranchStart >= 0 && formOnlyStart > draftBranchStart && cardPreviewStart > formOnlyStart);
+  const formOnlyBranch = component.slice(formOnlyStart, cardPreviewStart);
+  assert.match(formOnlyBranch, /renderSelectedCard\?\.\(selectedCard/);
+  assert.match(formOnlyBranch, /button-cancel-game-on-draft-dialog-/);
+  assert.match(component, /selectedCard\.isUnsavedDraft\s*\?\s*selectedCard\.type === 'practice' \? 'New Practice' : 'New Event Card'/);
+
+  const editor = readFileSync(new URL('./game-on-card.tsx', import.meta.url), 'utf8');
+  assert.match(editor, /\{!embedded && \(\s*<div className="mb-4 flex items-start justify-between gap-3">/);
+  assert.match(editor, /\{!embedded && \(\s*<p className="mt-3 flex items-start gap-2/);
+});
+
 test('unselected Stat Tracker and Share actions stay neutral while an open tracker remains distinct', () => {
   for (const action of ['tracker', 'share']) {
     const rule = styles.match(new RegExp(`\\.game-on-collection__actions \\.game-on-collection__action--${action} \\{([^}]*)\\}`))?.[1];

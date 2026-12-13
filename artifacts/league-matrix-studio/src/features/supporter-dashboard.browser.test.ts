@@ -3999,18 +3999,21 @@ test('supporter dashboard keeps Game On Card prominent and the mobile menu acces
     await connection.evaluate(`document.querySelector('.supporter-dashboard-desktop-shell [data-testid="button-create-game-on-card"]')?.click()`, page.sessionId);
     await waitFor(connection, page.sessionId, 'document.querySelector(".supporter-dashboard-desktop-shell [data-testid^=\\"card-game-on-new-card-\\"]") !== null', Boolean);
     assert.deepEqual(await connection.evaluate<{
-      draftSelected: boolean;
+      draftFormOnly: boolean;
       editorOpen: boolean;
+      cardPreviewRemoved: boolean;
     }>(`(() => {
-      const draft = document.querySelector('.supporter-dashboard-desktop-shell [data-testid^="card-game-on-new-card-"]');
-      if (!(draft instanceof HTMLElement)) throw new Error('New Game On tile is missing');
+      const dialog = document.querySelector('.supporter-dashboard-desktop-shell [data-testid^="dialog-game-on-card-new-card-"]');
+      if (!(dialog instanceof HTMLElement)) throw new Error('New Event Card form dialog is missing');
       return {
-        draftSelected: draft.classList.contains('game-on-collection__card--selected'),
-        editorOpen: draft.querySelector('[data-testid="panel-game-on-card-draft"]') !== null,
+        draftFormOnly: dialog.querySelector('[data-testid="game-on-card-draft-form-only"]') !== null,
+        editorOpen: dialog.querySelector('[data-testid="panel-game-on-card-draft"]') !== null,
+        cardPreviewRemoved: dialog.querySelector('.game-on-collection__dialog-card-wrap') === null,
       };
     })()`, page.sessionId), {
-      draftSelected: true,
+      draftFormOnly: true,
       editorOpen: true,
+      cardPreviewRemoved: true,
     });
     await waitFor(connection, page.sessionId, 'document.querySelector("[data-testid=\\"select-game-on-type\\"]")?.value === "game"', Boolean);
     assert.equal(
@@ -4019,20 +4022,20 @@ test('supporter dashboard keeps Game On Card prominent and the mobile menu acces
       'a new independent Game On card should not start with a preset date',
     );
     assert.deepEqual(await connection.evaluate<{
-      editorInsideSelectedCard: boolean;
+      editorInFormOnlyDialog: boolean;
       bottomPanelRemoved: boolean;
-      draftSelected: boolean;
+      cardPreviewRemoved: boolean;
     }>(`(() => {
-      const selected = document.querySelector('.supporter-dashboard-desktop-shell .game-on-collection__card--selected');
+      const dialog = document.querySelector('.supporter-dashboard-desktop-shell [data-testid^="dialog-game-on-card-new-card-"]');
       return {
-        editorInsideSelectedCard: Boolean(selected?.querySelector('[data-testid="panel-game-on-card-draft"]')),
+        editorInFormOnlyDialog: Boolean(dialog?.querySelector('[data-testid="game-on-card-draft-form-only"] [data-testid="panel-game-on-card-draft"]')),
         bottomPanelRemoved: document.querySelector('[data-testid="game-on-card-panel"]') === null,
-        draftSelected: Boolean(selected?.getAttribute('data-testid')?.startsWith('card-game-on-new-card-')),
+        cardPreviewRemoved: dialog?.querySelector('.game-on-collection__dialog-card-wrap') === null,
       };
     })()`, page.sessionId), {
-      editorInsideSelectedCard: true,
+      editorInFormOnlyDialog: true,
       bottomPanelRemoved: true,
-      draftSelected: true,
+      cardPreviewRemoved: true,
     });
     await connection.evaluate(`(() => {
       const input = document.querySelector('[data-testid="input-game-on-opponent"]');
@@ -4042,7 +4045,7 @@ test('supporter dashboard keeps Game On Card prominent and the mobile menu acces
       input.dispatchEvent(new Event('input', { bubbles: true }));
       input.dispatchEvent(new Event('change', { bubbles: true }));
     })()`, page.sessionId);
-    await waitFor(connection, page.sessionId, 'document.querySelector(".supporter-dashboard-desktop-shell .game-on-collection__card--selected .game-on-collection__opponent")?.textContent?.includes("Falcons")', Boolean);
+    await waitFor(connection, page.sessionId, 'document.querySelector("[data-testid=\\"input-game-on-opponent\\"]")?.value === "Falcons"', Boolean);
     await connection.evaluate(`(() => {
       const select = document.querySelector('[data-testid="select-game-on-type"]');
       if (!(select instanceof HTMLSelectElement)) throw new Error('Event type picker missing');
@@ -4052,10 +4055,10 @@ test('supporter dashboard keeps Game On Card prominent and the mobile menu acces
     await waitFor(connection, page.sessionId, 'document.querySelector("[data-testid=\\"select-game-on-type\\"]")?.value === "practice"', Boolean);
     assert.equal(await connection.evaluate('document.querySelector("[data-testid=\\"input-game-on-opponent\\"]") === null', page.sessionId), true);
     assert.equal(await connection.evaluate(
-      'document.querySelector(".supporter-dashboard-desktop-shell .game-on-collection__card--selected .game-on-collection__opponent")?.textContent?.trim()',
+      'document.querySelector("[data-testid=\\"select-game-on-type\\"]")?.value',
       page.sessionId,
-    ), 'Practice', 'the selected card face should reflect the edited practice type');
-    await connection.evaluate(`document.querySelector('.supporter-dashboard-desktop-shell [data-testid^="button-cancel-game-on-draft-"]')?.click()`, page.sessionId);
+    ), 'practice', 'the Event Card form should keep the selected practice type');
+    await connection.evaluate(`document.querySelector('.supporter-dashboard-desktop-shell [data-testid^="dialog-game-on-card-new-card-"] [data-testid^="button-cancel-game-on-draft-dialog-"]')?.click()`, page.sessionId);
     await waitFor(connection, page.sessionId, 'document.querySelector("[data-testid=\\"panel-game-on-card-draft\\"]") === null', Boolean);
     assert.equal(await connection.evaluate(
       'document.querySelectorAll(".supporter-dashboard-desktop-shell [data-testid^=\\"card-game-on-new-card-\\"]").length',
@@ -4100,7 +4103,7 @@ test('supporter dashboard keeps Game On Card prominent and the mobile menu acces
       'document.querySelector("[data-testid=\\"game-on-card-offline-status\\"]")?.textContent || ""',
       page.sessionId,
     ), /You’re offline/i);
-    await connection.evaluate(`document.querySelector('.supporter-dashboard-desktop-shell [data-testid^="button-cancel-game-on-draft-offline-draft:"]')?.click()`, page.sessionId);
+    await connection.evaluate(`document.querySelector('.supporter-dashboard-desktop-shell [data-testid^="dialog-game-on-card-offline-draft:"] [data-testid^="button-cancel-game-on-draft-dialog-"]')?.click()`, page.sessionId);
     await waitFor(connection, page.sessionId, `(() => {
       const key = Object.keys(localStorage).find((item) => item.startsWith('pixlsports-game-on-card-drafts:'));
       return !key || JSON.parse(localStorage.getItem(key) || '[]').length === 0;
@@ -4122,7 +4125,7 @@ test('supporter dashboard keeps Game On Card prominent and the mobile menu acces
     await waitFor(connection, page.sessionId, 'document.querySelector(".supporter-dashboard-mobile-shell [data-testid=\\"button-create-game-on-card\\"]")?.getClientRects().length > 0', Boolean);
     await connection.evaluate(`document.querySelector('.supporter-dashboard-mobile-shell [data-testid="button-create-game-on-card"]')?.click()`, page.sessionId);
     await waitFor(connection, page.sessionId, 'document.querySelector(".supporter-dashboard-mobile-shell [data-testid^=\\"card-game-on-new-card-\\"]") !== null', Boolean);
-    await waitFor(connection, page.sessionId, 'document.querySelector(".supporter-dashboard-mobile-shell .game-on-collection__card--selected [data-testid=\\"panel-game-on-card-draft\\"]") !== null', Boolean);
+    await waitFor(connection, page.sessionId, 'document.querySelector(".supporter-dashboard-mobile-shell [data-testid^=\\"dialog-game-on-card-new-card-\\"] [data-testid=\\"game-on-card-draft-form-only\\"] [data-testid=\\"panel-game-on-card-draft\\"]") !== null', Boolean);
     assert.deepEqual(await connection.evaluate<{ mobileDialogCount: number; desktopDialogCount: number }>(`({
       mobileDialogCount: document.querySelectorAll('.supporter-dashboard-mobile-shell [role="dialog"][data-testid^="dialog-game-on-card-"]').length,
       desktopDialogCount: document.querySelectorAll('.supporter-dashboard-desktop-shell [role="dialog"][data-testid^="dialog-game-on-card-"]').length,
@@ -4134,7 +4137,7 @@ test('supporter dashboard keeps Game On Card prominent and the mobile menu acces
       'document.querySelector(".supporter-dashboard-desktop-shell [data-testid=\\"panel-game-on-card-draft\\"]") === null',
       page.sessionId,
     ), true, 'the draft editor should render only in the active mobile dashboard shell');
-    await connection.evaluate(`document.querySelector('.supporter-dashboard-mobile-shell [data-testid^="button-cancel-game-on-draft-"]')?.click()`, page.sessionId);
+    await connection.evaluate(`document.querySelector('.supporter-dashboard-mobile-shell [data-testid^="dialog-game-on-card-new-card-"] [data-testid^="button-cancel-game-on-draft-dialog-"]')?.click()`, page.sessionId);
     await waitFor(connection, page.sessionId, 'document.querySelector(".supporter-dashboard-mobile-shell [data-testid=\\"panel-game-on-card-draft\\"]") === null', Boolean);
     await connection.send('Emulation.setDeviceMetricsOverride', {
       width: 1440,
@@ -4158,7 +4161,7 @@ test('supporter dashboard keeps Game On Card prominent and the mobile menu acces
       'document.querySelectorAll(".supporter-dashboard-desktop-shell [data-testid=\\"grid-game-on-cards\\"] .game-on-collection__card").length',
       page.sessionId,
     ), 1, 'starting from a scheduled game should replace, not duplicate, that event in the collection');
-    await connection.evaluate(`document.querySelector('.supporter-dashboard-desktop-shell [data-testid^="button-cancel-game-on-draft-"]')?.click()`, page.sessionId);
+    await connection.evaluate(`document.querySelector('.supporter-dashboard-desktop-shell [data-testid^="dialog-game-on-card-new-card-"] [data-testid^="button-cancel-game-on-draft-dialog-"]')?.click()`, page.sessionId);
     await waitFor(connection, page.sessionId, 'document.querySelector("[data-testid=\\"panel-game-on-card-draft\\"]") === null', Boolean);
     assert.equal(await connection.evaluate(
       'document.querySelector(".supporter-dashboard-desktop-shell [data-testid=\\"card-game-on-draft:game-1\\"]") !== null',

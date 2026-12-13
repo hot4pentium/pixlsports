@@ -1134,6 +1134,32 @@
   justify-content: center;
   min-width: 0;
 }
+.game-on-collection__dialog-draft-form {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  gap: 10px;
+}
+.game-on-collection__dialog-cancel-draft {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  justify-self: start;
+  gap: 7px;
+  padding: 8px 12px;
+  border: 1px solid rgba(230, 183, 174, .6);
+  border-radius: 8px;
+  background: transparent;
+  color: #ffd8d2;
+  font: 800 10px/1.2 'DM Sans', var(--app-font-sans), sans-serif;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.game-on-collection__dialog-cancel-draft:hover {
+  border-color: #e6b7ae;
+  background: rgba(230, 183, 174, .1);
+}
 .game-on-collection__dialog-card {
   width: 100%;
   min-height: 0;
