@@ -1,0 +1,10 @@
+---
+name: HYPE Card Media section
+description: Product direction for organizing photos and one video clip on a HYPE Card.
+---
+
+The HYPE Card uses one **Media** section for both photos and video. The free tier allows three photos; the proposed paid tier allows ten photos and one video. The video is a single clip, not an edited montage, and the owner can replace it at any time.
+
+**Why:** The user wants a simpler alternative to a full Videos tab and wants photos and video to live together. “Highlight video” can imply a montage, so avoid promising multiple edited clips.
+
+**How to apply:** Keep one active video slot within Media. Use clear copy such as “One video clip. Replace it anytime.” Do not add video-editing or montage features unless the user asks.
