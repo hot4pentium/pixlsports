@@ -8,7 +8,7 @@ const event = (id: string, type: GameOnDashboardEvent['type'], date: string): Ga
   id, type, date, time: '10:00', location: 'North Field', opponent: 'Ravens', status: 'upcoming',
 });
 
-test('the dashboard Event Card preview keeps drafts visible and then shows the latest event dates', () => {
+test('the dashboard Event Card preview shows latest dates first and uses drafts only to fill open slots', () => {
   const cards = [
     { id: 'older', date: '2026-11-01', time: '10:00' },
     { id: 'latest', date: '2026-11-08', time: '10:00' },
@@ -19,7 +19,11 @@ test('the dashboard Event Card preview keeps drafts visible and then shows the l
 
   assert.deepEqual(
     getRecentGameOnCards(cards, 3).map((card) => card.id),
-    ['draft', 'latest', 'middle'],
+    ['latest', 'middle', 'older'],
+  );
+  assert.deepEqual(
+    getRecentGameOnCards(cards, 5).map((card) => card.id),
+    ['latest', 'middle', 'older', 'draft', 'undated'],
   );
   assert.equal(getRecentGameOnCards(cards, 0).length, 0);
 });

@@ -2356,49 +2356,6 @@ test('Event Card game-day choice opens on phone and desktop and preserves the se
     connection = await DevToolsConnection.connect(version.webSocketDebuggerUrl, browserMonitor.diagnostics);
     page = await openPage(connection, `http://127.0.0.1:${vitePort}/${fixtures.htmlPath.slice(appDirectory.length + 1)}`);
 
-    await connection.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true }, page.sessionId);
-    await waitFor(connection, page.sessionId, 'Boolean(window.__setSupporterDashboardEvents)', Boolean);
-    await connection.evaluate(`window.__setSupporterDashboardEvents([
-      { id: 'preview-old-one', type: 'game', date: new Date(Date.now() + 1 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10), time: '18:30', location: 'Northside Gym', opponent: 'Older One', status: 'upcoming' },
-      { id: 'preview-old-two', type: 'practice', date: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10), time: '17:00', location: 'Northside Gym', opponent: 'Older Two', status: 'upcoming' },
-      { id: 'game-1', type: 'game', date: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10), time: '18:30', location: 'Northside Gym', opponent: 'Rivals', status: 'upcoming' },
-      { id: 'preview-newer', type: 'game', date: new Date(Date.now() + 8 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10), time: '18:30', location: 'Northside Gym', opponent: 'Newer', status: 'upcoming' },
-      { id: 'preview-newest', type: 'practice', date: new Date(Date.now() + 9 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10), time: '17:00', location: 'Northside Gym', opponent: 'Newest', status: 'upcoming' },
-    ])`, page.sessionId);
-    await waitFor(connection, page.sessionId,
-      `document.querySelector('.supporter-dashboard-mobile-shell [data-testid="status-game-on-card-count"]')?.textContent?.trim() === 'Showing 3 of 5 Event Cards'`,
-      Boolean);
-    assert.deepEqual(await connection.evaluate<string[]>(`Array.from(
-      document.querySelectorAll('.supporter-dashboard-mobile-shell [data-testid="grid-game-on-cards"] .game-on-collection__card')
-    ).filter((card) => card.getClientRects().length > 0).map((card) => card.getAttribute('data-testid'))`, page.sessionId), [
-      'card-game-on-draft:preview-newest',
-      'card-game-on-draft:preview-newer',
-      'card-game-on-draft:game-1',
-    ], 'the dashboard preview shows the three latest event dates, newest first');
-    assert.equal(await connection.evaluate<string>(
-      `document.querySelector('.supporter-dashboard-mobile-shell [data-testid="link-view-all-game-on-cards"]')?.getAttribute('href') || ''`,
-      page.sessionId,
-    ), '/studio/events', 'the dashboard links to the dedicated Event Cards page');
-
-    await connection.evaluate('window.__setSupporterDashboardEventsOnly(true)', page.sessionId);
-    await waitFor(connection, page.sessionId,
-      `document.querySelector('.supporter-dashboard-mobile-shell [data-testid="link-events-mobile-back"]')
-        && document.querySelectorAll('.supporter-dashboard-mobile-shell [data-testid="grid-game-on-cards"] .game-on-collection__card').length === 5`,
-      Boolean);
-    assert.equal(await connection.evaluate<boolean>(`Boolean(
-      document.querySelector('.supporter-dashboard-mobile-shell [data-testid="input-search-game-on-cards"]')
-    )`, page.sessionId), true, 'the full Events page keeps search for the complete list');
-    assert.equal(await connection.evaluate<string>(
-      `document.querySelector('.supporter-dashboard-mobile-shell [data-testid="link-events-mobile-back"]')?.getAttribute('href') || ''`,
-      page.sessionId,
-    ), '/studio');
-    await connection.evaluate(`window.__setSupporterDashboardEventsOnly(false); window.__setSupporterDashboardEvents([
-      { id: 'game-1', type: 'game', date: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10), time: '18:30', location: 'Northside Gym', opponent: 'Rivals', status: 'upcoming' },
-    ])`, page.sessionId);
-    await waitFor(connection, page.sessionId,
-      `Boolean(document.querySelector('.supporter-dashboard-mobile-shell [data-testid="card-game-on-draft:game-1"]'))`,
-      Boolean);
-
     for (const width of [320, 360, 390, 430]) {
       await connection.send('Emulation.setDeviceMetricsOverride', { width, height: 844, deviceScaleFactor: 1, mobile: true }, page.sessionId);
       await waitFor(connection, page.sessionId, `Boolean(document.querySelector('.supporter-dashboard-mobile-shell [data-testid="card-game-on-draft:game-1"]'))`, Boolean);
@@ -2530,6 +2487,106 @@ test('Event Card game-day choice opens on phone and desktop and preserves the se
     await connection.evaluate(`document.querySelector('.supporter-dashboard-desktop-shell [data-testid="link-open-stat-tracker-draft:game-1"]')?.click()`, page.sessionId);
     await waitFor(connection, page.sessionId, 'window.location.pathname === "/studio/stat-tracker"', Boolean);
     assert.equal(await connection.evaluate<string>('new URLSearchParams(location.search).get("eventId")', page.sessionId), 'game-1');
+  } finally {
+    if (page && connection) await connection.send('Target.closeTarget', { targetId: page.targetId }).catch(() => undefined);
+    connection?.close();
+    if (browser && browserMonitor) {
+      if (!browserMonitor.hasExited()) browser.kill('SIGTERM');
+      await browserMonitor.waitForExit();
+    }
+    if (devServer && devServerMonitor) {
+      if (!devServerMonitor.hasExited()) devServer.kill('SIGTERM');
+      await devServerMonitor.waitForExit();
+    }
+    if (tempDirectory) await rm(tempDirectory, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    await rm(fixtures.harnessPath, { force: true });
+    await rm(fixtures.htmlPath, { force: true });
+    releaseBrowserTestLock();
+  }
+});
+
+test('dashboard shows the latest three Event Cards and the full Events page shows every card', { concurrency: false }, async () => {
+  const releaseBrowserTestLock = await acquireBrowserTestLock();
+  const fixtures = fixturePaths('supporter-event-list-preview-test');
+  let devServer: ChildProcess | undefined;
+  let devServerMonitor: ProcessMonitor | undefined;
+  let tempDirectory: string | undefined;
+  let browser: ChildProcess | undefined;
+  let browserMonitor: ProcessMonitor | undefined;
+  let connection: DevToolsConnection | undefined;
+  let page: { sessionId: string; targetId: string } | undefined;
+
+  try {
+    const viteProbe = createServer();
+    const { port: vitePort } = await listen(viteProbe);
+    await new Promise<void>((resolveClose, rejectClose) => viteProbe.close((error) => error ? rejectClose(error) : resolveClose()));
+    await writeFile(fixtures.harnessPath, harnessSource(), 'utf8');
+    await writeFile(fixtures.htmlPath, htmlSource(fixtures.harnessPath.slice(appDirectory.length + 1)), 'utf8');
+    devServer = spawn('pnpm', ['exec', 'vite', '--config', 'vite.config.ts', '--host', '127.0.0.1'], {
+      cwd: appDirectory,
+      env: {
+        ...process.env,
+        PORT: String(vitePort),
+        BASE_PATH: '/',
+        VITE_CLERK_PUBLISHABLE_KEY: process.env.VITE_CLERK_PUBLISHABLE_KEY || 'pk_test_ZXhhbXBsZS5jb20k',
+      },
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    devServerMonitor = monitorProcess(devServer, 'Vite dev server');
+    tempDirectory = await mkdtemp(resolve(tmpdir(), 'pixl-event-list-preview-'));
+    await waitForUrl(`http://127.0.0.1:${vitePort}/`, 20_000, devServerMonitor);
+    const debugProbe = createServer();
+    const { port: debugPort } = await listen(debugProbe);
+    await new Promise<void>((resolveClose, rejectClose) => debugProbe.close((error) => error ? rejectClose(error) : resolveClose()));
+    browser = spawn(chromiumPath, [
+      '--headless=new', '--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage',
+      `--remote-debugging-port=${debugPort}`, `--user-data-dir=${tempDirectory}`, 'about:blank',
+    ], { stdio: ['ignore', 'pipe', 'pipe'] });
+    browserMonitor = monitorProcess(browser, 'Chromium');
+    await waitForUrl(`http://127.0.0.1:${debugPort}/json/version`, 20_000, browserMonitor);
+    const version = await fetch(`http://127.0.0.1:${debugPort}/json/version`).then((response) => response.json() as Promise<{ webSocketDebuggerUrl: string }>);
+    connection = await DevToolsConnection.connect(version.webSocketDebuggerUrl, browserMonitor.diagnostics);
+    page = await openPage(connection, `http://127.0.0.1:${vitePort}/${fixtures.htmlPath.slice(appDirectory.length + 1)}`, {
+      width: 390,
+      height: 844,
+      deviceScaleFactor: 1,
+      mobile: true,
+    });
+    await waitFor(connection, page.sessionId, 'Boolean(window.__setSupporterDashboardEvents)', Boolean);
+    await connection.evaluate(`window.__setSupporterDashboardEvents([
+      { id: 'older-one', type: 'game', date: new Date(Date.now() + 1 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10), time: '18:30', location: 'Northside Gym', opponent: 'Older One', status: 'upcoming' },
+      { id: 'older-two', type: 'practice', date: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10), time: '17:00', location: 'Northside Gym', opponent: 'Older Two', status: 'upcoming' },
+      { id: 'middle', type: 'game', date: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10), time: '18:30', location: 'Northside Gym', opponent: 'Middle', status: 'upcoming' },
+      { id: 'newer', type: 'game', date: new Date(Date.now() + 8 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10), time: '18:30', location: 'Northside Gym', opponent: 'Newer', status: 'upcoming' },
+      { id: 'newest', type: 'practice', date: new Date(Date.now() + 9 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10), time: '17:00', location: 'Northside Gym', opponent: 'Newest', status: 'upcoming' },
+    ])`, page.sessionId);
+    await waitFor(connection, page.sessionId,
+      `document.querySelector('.supporter-dashboard-mobile-shell [data-testid="status-game-on-card-count"]')?.textContent?.trim() === 'Showing 3 of 5 Event Cards'`,
+      Boolean);
+    assert.deepEqual(await connection.evaluate<string[]>(`Array.from(
+      document.querySelectorAll('.supporter-dashboard-mobile-shell [data-testid="grid-game-on-cards"] .game-on-collection__card')
+    ).filter((card) => card.getClientRects().length > 0).map((card) => card.getAttribute('data-testid'))`, page.sessionId), [
+      'card-game-on-draft:newest',
+      'card-game-on-draft:newer',
+      'card-game-on-draft:middle',
+    ]);
+    assert.equal(await connection.evaluate<string>(
+      `document.querySelector('.supporter-dashboard-mobile-shell [data-testid="link-view-all-game-on-cards"]')?.getAttribute('href') || ''`,
+      page.sessionId,
+    ), '/studio/events');
+
+    await connection.evaluate('window.__setSupporterDashboardEventsOnly(true)', page.sessionId);
+    await waitFor(connection, page.sessionId,
+      `document.querySelector('.supporter-dashboard-mobile-shell [data-testid="link-events-mobile-back"]')
+        && document.querySelectorAll('.supporter-dashboard-mobile-shell [data-testid="grid-game-on-cards"] .game-on-collection__card').length === 5`,
+      Boolean);
+    assert.equal(await connection.evaluate<boolean>(`Boolean(
+      document.querySelector('.supporter-dashboard-mobile-shell [data-testid="input-search-game-on-cards"]')
+    )`, page.sessionId), true);
+    assert.equal(await connection.evaluate<string>(
+      `document.querySelector('.supporter-dashboard-mobile-shell [data-testid="link-events-mobile-back"]')?.getAttribute('href') || ''`,
+      page.sessionId,
+    ), '/studio');
   } finally {
     if (page && connection) await connection.send('Target.closeTarget', { targetId: page.targetId }).catch(() => undefined);
     connection?.close();

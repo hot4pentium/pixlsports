@@ -86,8 +86,8 @@ export function getRecentGameOnCards<T extends { date: string; time: string; isU
   const dated = cards.filter((card) => !card.isUnsavedDraft && card.date.trim());
   const undated = cards.filter((card) => !card.isUnsavedDraft && !card.date.trim());
   return [
-    ...drafts,
     ...sortGameOnCardsByDate(dated).reverse(),
+    ...drafts,
     ...undated,
   ].slice(0, boundedLimit);
 }
